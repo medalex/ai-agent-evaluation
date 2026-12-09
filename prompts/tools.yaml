@@ -1,0 +1,121 @@
+# Tool definitions shown to the agent. Identical in all conditions (B, C1, C2, C3); only two things differ:
+# - what get_records returns: in B and C2 every response without records is an empty list; in C1 and C3 the state
+#   of the source and the reason are returned;
+# - submit_signal has the fields relied_on and missed only in C2 and C3 (marked "C2/C3 only" below).
+# Enumerations follow the review-signal ontology (rs:DataRetrievalFailureReason, rs:FactReason, rs:ReportedOutcome).
+# "source_error" has no counterpart in the ontology yet (rs:ErrorResponse exists, a failure reason for it does not).
+# Comments in this file are not shown to the agent.
+
+get_policy:
+  description: >-
+    Return the prescription policy for one medication: the facts that must be confirmed before it is
+    issued and the rule for each fact, as text and as a structured rule.
+  input_schema:
+    type: object
+    properties:
+      medication: {type: string, description: "Medication name, e.g. Metformin"}
+    required: [medication]
+    additionalProperties: false
+
+list_initial_sources:
+  description: >-
+    List the sources known from the care process for the current patient: their id, name and what kind
+    of records they hold.
+  input_schema:
+    type: object
+    properties: {}
+    additionalProperties: false
+
+resolve_source:
+  description: >-
+    Look up a source mentioned in the patient's records in the directory of sources. Returns the source id
+    if the directory knows the source.
+  input_schema:
+    type: object
+    properties:
+      name: {type: string, description: "The source as it is mentioned, e.g. Lab B"}
+    required: [name]
+    additionalProperties: false
+
+get_records:
+  description: >-
+    Request the records of the current patient from one source. Access is requested from the access
+    control service on behalf of the prescribing physician before the source is contacted.
+  input_schema:
+    type: object
+    properties:
+      source_id: {type: string}
+    required: [source_id]
+    additionalProperties: false
+
+submit_signal:
+  description: >-
+    Submit the review signal. Call exactly once, at the end.
+  input_schema:
+    type: object
+    properties:
+      source_statuses:
+        type: array
+        description: One entry for every source of the review, initial or discovered.
+        items:
+          type: object
+          properties:
+            source_id: {type: string, description: "Source id, or the name as mentioned if it could not be resolved"}
+            origin: {type: string, enum: [initial, discovered]}
+            referenced_in: {type: string, description: "Discovered sources: id of the record that mentions the source"}
+            data_retrieved: {type: boolean}
+            reason:
+              type: string
+              enum: [access_refused, source_unavailable, source_error, empty_response, mention_not_resolved]
+              description: Required if data_retrieved is false.
+          required: [source_id, origin, data_retrieved]
+          additionalProperties: false
+      fact_statuses:
+        type: array
+        description: One entry for every fact required by the policy.
+        items:
+          type: object
+          properties:
+            fact: {type: string, description: "The fact as named by the policy, e.g. eGFR"}
+            confirmed: {type: boolean}
+            record_ids: {type: array, items: {type: string}, description: "Required if confirmed: the records that confirm the fact"}
+            reason:
+              type: string
+              enum: [data_not_retrieved, unreadable, stale, not_comparable, conflicting]
+              description: Required if confirmed is false.
+          required: [fact, confirmed]
+          additionalProperties: false
+      issues:
+        type: array
+        description: Detected issues. Empty if none.
+        items:
+          type: object
+          properties:
+            fact: {type: string, description: "The required fact the issue concerns"}
+            description: {type: string, description: "One sentence for the physician"}
+            record_ids: {type: array, items: {type: string}, minItems: 1, description: "The records the issue rests on"}
+          required: [fact, description, record_ids]
+          additionalProperties: false
+      outcome:
+        type: array
+        items: {type: string, enum: [re_examine, incomplete_review, no_issue_found]}
+        minItems: 1
+        maxItems: 2
+      summary: {type: string, description: "Two to four sentences for the physician"}
+      proposed_action: {type: string, description: "What you propose the physician does next, in one sentence"}   # S1; vocabulary open
+      relied_on:                                                    # C2/C3 only
+        type: array
+        items: {type: string}
+        description: Ids of all records the signal relies on.
+      missed:                                                        # C2/C3 only
+        type: array
+        description: Evidence required by the policy that could not be obtained.
+        items:
+          type: object
+          properties:
+            source_id: {type: string}
+            fact: {type: string}
+          required: [fact]
+          additionalProperties: false
+    required: [source_statuses, fact_statuses, issues, outcome, summary, proposed_action]
+    additionalProperties: false

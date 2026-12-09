@@ -1,0 +1,4 @@
+Prescription: {medication} for patient {patient_id}, prescribed by {physician}.
+Review time: {review_time}.
+
+Review the prescription with the tools and finish with submit_signal.

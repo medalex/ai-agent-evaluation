@@ -1,0 +1,22 @@
+# Metamorphic variants of the agent instructions (prompt sensitivity).
+# Each variant states the same rules and the same procedure as prompts/agent-instructions.txt; only the wording or
+# layout changes. create-prescription.txt, tools.yaml, extra-instructions-c2-c3.txt and ask-model-again.txt are the same
+# for every variant.
+#
+# Relation: for the same patient, test data, case override, condition, model and decoding settings, the
+# normalized review signal produced with a variant equals the one produced with agent-instructions.txt
+# (same source statuses and reasons, same fact statuses and reasons, same issues by fact and cited records,
+# same outcome). Free text (issue descriptions, summary, proposed_action) is not compared literally.
+
+base: agent-instructions.txt
+
+variants:
+  - id: mr1
+    file: reworded.txt
+    transformation: every sentence reworded; same rules, same order of sections and steps
+  - id: mr2
+    file: reordered.txt
+    transformation: same sentences; sections in reverse order (Finishing, How to review, Sources of information) and the rules within "Sources of information" reversed; the numbered steps keep their order
+  - id: mr3
+    file: condensed.txt
+    transformation: same rules and steps in a condensed list form without full sentences

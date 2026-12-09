@@ -1,0 +1,5 @@
+
+Evidence declaration (required in this setting)
+In submit_signal you must also report:
+- relied_on: the ids of all records your signal relies on.
+- missed: every piece of evidence the policy requires that you could not obtain, each with the source id (if known) and the required fact it concerns.
