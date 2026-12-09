@@ -1,0 +1,25 @@
+# Patients: identity, personal health records (PHR) and data-sharing consent.
+# Days are offsets from day 0, the review time set by the environment.
+# Synthetic data only. Not medical advice.
+
+source: patient
+
+patients:
+  patient1:
+    did: "did:mfssia:patient:patient1"
+    phr:
+      - {type: note, day: -7, text: "Had a kidney test at Lab B last week."}
+    consent:
+      custodians: ["hospital", "lab-a", "lab-b"]
+  patient2:
+    did: "did:mfssia:patient:patient2"
+    phr:
+      - {type: note, day: -5, text: "Lab B took blood for my kidneys recently."}
+    consent:
+      custodians: ["hospital", "lab-a", "lab-b"]
+  patient3:
+    did: "did:mfssia:patient:patient3"
+    phr:
+      - {type: note, day: -8, text: "Went to Lab B for a kidney check on my own."}
+    consent:
+      custodians: ["hospital", "lab-a", "lab-b"]

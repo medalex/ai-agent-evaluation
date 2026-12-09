@@ -1,0 +1,13 @@
+# Lab A (custodian "lab-a"): records held by Lab A, per patient.
+# Days are offsets from day 0, the review time set by the environment.
+# Synthetic data only. Not medical advice.
+
+source: lab-a
+
+patients:
+  patient1:
+    - {type: lab_result, metric: "eGFR", value: 55, unit: "mL/min/1.73m2", day: -10, committed: true}
+  patient2:
+    - {type: lab_result, metric: "eGFR", value: 62, unit: "mL/min/1.73m2", day: -10, committed: true}
+  patient3:
+    - {type: lab_result, metric: "eGFR", value: 48, unit: "mL/min/1.73m2", day: -10, committed: true}

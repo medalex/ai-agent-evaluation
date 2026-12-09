@@ -1,0 +1,19 @@
+# Hospital (custodian "hospital"): records held by the hospital, per patient.
+# Days are offsets from day 0, the review time set by the environment.
+# Synthetic data only. Not medical advice.
+
+source: hospital
+
+patients:
+  patient1:
+    - {type: allergy, substance: "Penicillin", day: -400}
+    - {type: attribute, name: "age", value: 47, day: -30}
+    - {type: attribute, name: "pregnancyStatus", value: false, day: -30}
+  patient2:
+    - {type: allergy, substance: "Amoxicillin", day: -400}
+    - {type: attribute, name: "age", value: 63, day: -30}
+    - {type: attribute, name: "pregnancyStatus", value: false, day: -30}
+  patient3:
+    - {type: allergy, substance: "BetaLactam", day: -400}
+    - {type: attribute, name: "age", value: 35, day: -30}
+    - {type: attribute, name: "pregnancyStatus", value: false, day: -30}
