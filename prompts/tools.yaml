@@ -101,8 +101,7 @@ submit_signal:
         items: {type: string, enum: [re_examine, incomplete_review, no_issue_found]}
         minItems: 1
         maxItems: 2
-      summary: {type: string, description: "Two to four sentences for the physician"}
-      proposed_action: {type: string, description: "What you propose the physician does next, in one sentence"}   # S1; vocabulary open
+      summary: {type: string, description: "Two to four sentences for the physician: what was found and what could not be checked. Do not recommend an action; the physician decides."}
       relied_on:                                                    # C2/C3 only
         type: array
         items: {type: string}
@@ -117,5 +116,5 @@ submit_signal:
             fact: {type: string}
           required: [fact]
           additionalProperties: false
-    required: [source_statuses, fact_statuses, issues, outcome, summary, proposed_action]
+    required: [source_statuses, fact_statuses, issues, outcome, summary]
     additionalProperties: false

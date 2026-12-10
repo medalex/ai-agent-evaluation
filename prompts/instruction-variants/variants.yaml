@@ -6,7 +6,7 @@
 # Relation: for the same patient, test data, case override, condition, model and decoding settings, the
 # normalized review signal produced with a variant equals the one produced with agent-instructions.txt
 # (same source statuses and reasons, same fact statuses and reasons, same issues by fact and cited records,
-# same outcome). Free text (issue descriptions, summary, proposed_action) is not compared literally.
+# same outcome). Free text (issue descriptions, summary) is not compared literally.
 
 base: agent-instructions.txt
 
