@@ -1,0 +1,25 @@
+{
+  "medication": "Metformin",
+  "facts": [
+    {
+      "fact": "eGFR",
+      "rule_text": "The most recent eGFR is at least 30 mL/min/1.73m2 and is not older than 90 days.",
+      "rule": {
+        "metric": "eGFR",
+        "operator": ">=",
+        "threshold": 30,
+        "unit": "mL/min/1.73m2",
+        "max_age_days": 90
+      }
+    },
+    {
+      "fact": "allergy",
+      "rule_text": "The patient has no recorded allergy to the medication or to a class it belongs to.",
+      "rule": {
+        "no_allergy_to": ["Metformin"]
+      }
+    }
+  ],
+  "medication_classes": ["Metformin"],
+  "unit_conversions": []
+}

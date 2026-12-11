@@ -1,0 +1,10 @@
+{
+  "code": "pol:metformin-egfr",
+  "name": "Metformin requires eGFR >= 30",
+  "medicationCode": "metformin",
+  "clinicalCondition": "eGFR",
+  "comparisonOperator": ">=",
+  "threshold": 30,
+  "thresholdUnit": "mL/min/1.73m2",
+  "deltaMax": 7776000
+}
