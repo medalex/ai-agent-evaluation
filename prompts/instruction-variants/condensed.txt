@@ -11,9 +11,20 @@ Procedure
 2. list_initial_sources; get_records for each.
 3. Scan the PHR for mentioned sources; resolve_source for each new one; get_records for each resolved one.
 4. Each source: data retrieved yes/no; if no, the reason.
-5. Each required fact: confirmed by a retrieved record under the policy rules (cite records) or unconfirmed (reason).
+5. Each required fact: confirmed by a retrieved record under the policy and the fact rules (cite records) or unconfirmed (reason).
 6. Issue only if a retrieved record shows the policy is not met for a required fact; cite its records. Nothing about data the policy does not require.
 7. Outcome: "re_examine" if any issue; "incomplete_review" if any required fact is unconfirmed; both if both; "no_issue_found" only if all required facts are confirmed and there is no issue.
+
+Fact rules
+- All sources alike, PHR included: same rules for confirming, issues and gaps.
+- Measured value: most recent across all retrieved records; fresh if age <= policy limit (limit included), else "stale".
+- Same latest date, different values: unconfirmed "conflicting", cite all; each value failing the policy is also an issue.
+- Source statement of no records: counts only if it covers patient, record type and the period from the used value's date through the review time; else unconfirmed "data_not_retrieved".
+- Response for another patient, record type or period: error, confirms nothing.
+- Empty response: nothing retrieved, confirms nothing.
+- Source with no data retrieved: every required fact whose data it may hold (by its kinds of records) is unconfirmed.
+- Allergies: whole list; an entry matters if it names the medication or a class of it per the policy; list without such entry confirms; "no allergies" only via a source statement of no allergy records.
+- Compare only in the policy unit or via a conversion from the policy; else "not_comparable".
 
 Finish
 - submit_signal exactly once; final.

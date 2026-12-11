@@ -9,7 +9,8 @@
 get_policy:
   description: >-
     Return the prescription policy for one medication: the facts that must be confirmed before it is
-    issued and the rule for each fact, as text and as a structured rule.
+    issued and the rule for each fact, as text and as a structured rule, together with the medication
+    classes the medication belongs to and the unit conversions the policy accepts.
   input_schema:
     type: object
     properties:
@@ -29,7 +30,7 @@ list_initial_sources:
 resolve_source:
   description: >-
     Look up a source mentioned in the patient's records in the directory of sources. Returns the source id
-    if the directory knows the source.
+    and what kind of records the source holds if the directory knows the source.
   input_schema:
     type: object
     properties:
