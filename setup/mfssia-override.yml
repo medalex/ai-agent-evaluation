@@ -1,0 +1,16 @@
+# MFSSIA for the ai-agent-evaluation stack. The DKG V10 node (dkg-node/dkg-v10-local) and the EVM
+# service (ehealth-evm) run as their own containers and are reached through the host ports 9200 and
+# 3010. Used by setup/up.sh on top of mfssia-ehealth's docker-compose.yml and docker-compose.local.yml;
+# overrides the DKG and EVM settings of mfssia-ehealth/.env, which stays untouched.
+services:
+  app:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      DKG_V10_URL: http://host.docker.internal:9200
+      # Both tokens change on every bring-up, so they are never written here.
+      DKG_V10_TOKEN: ${DKG_V10_TOKEN:?export DKG_V10_TOKEN (the last line of dkg-v10-local/data/auth.token)}
+      DKG_CONTEXT_GRAPH: mfssia-ehealth
+      DKG_WRITE_MODE: draft
+      EVM_URL: http://host.docker.internal:3010
+      EVM_ADMIN_TOKEN: ${EVM_ADMIN_TOKEN:?export EVM_ADMIN_TOKEN (the ADMIN_TOKEN of the EVM container)}
