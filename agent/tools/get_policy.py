@@ -9,7 +9,7 @@ which is the same for every policy.
 
 The result for metformin is frozen in expected/get_policy-metformin.json for the oracle.
 
-Usage: python tools/get_policy.py Metformin [--base-url http://localhost:4000/api]
+Usage: python agent/tools/get_policy.py Metformin [--base-url http://localhost:4000/api]
 """
 
 import argparse
