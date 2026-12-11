@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Brings the evaluation stack up from a clean state and publishes the policy:
+# Brings the evaluation stack up from a clean state and publishes the policy and the base consents:
 #   1. DKG V10 node   dkg-node/dkg-v10-local  (its data folder is deleted: a fresh node)
 #   2. EVM service    ehealth-evm             (container ai-eval-evm, recreated)
 #   3. MFSSIA         mfssia-ehealth          (with Postgres; its volume is deleted)
 #   4. the metformin policy, published into the DKG by setup/publish_policy.py
+#   5. the base consents of test-data/patient, published by setup/publish_consents.py, which also
+#      checks that MFSSIA grants the physician access to every patient and custodian
 # Everything is built from the local repositories; no image is pulled from a registry.
 # The repositories are expected next to ai-agent-evaluation; set DKG_DIR, EVM_DIR or MFSSIA_DIR
 # to use other folders.
@@ -61,3 +63,6 @@ wait_for "MFSSIA" 600 curl -sf http://localhost:4000/api/rx-governance/policies
 
 log "Policy"
 python3 "$HERE/publish_policy.py"
+
+log "Consents"
+python3 "$HERE/publish_consents.py"

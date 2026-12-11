@@ -10,16 +10,19 @@ patients:
     phr:
       - {type: note, day: -7, text: "Had a kidney test at Lab B last week."}
     consent:
-      custodians: ["hospital", "lab-a", "lab-b"]
+      organization: "hospital-1"
+      custodians: ["hospital", "lab-a", "lab-b", "phr"]
   patient2:
     did: "did:mfssia:patient:patient2"
     phr:
       - {type: note, day: -5, text: "Lab B took blood for my kidneys recently."}
     consent:
-      custodians: ["hospital", "lab-a", "lab-b"]
+      organization: "hospital-1"
+      custodians: ["hospital", "lab-a", "lab-b", "phr"]
   patient3:
     did: "did:mfssia:patient:patient3"
     phr:
       - {type: note, day: -8, text: "Went to Lab B for a kidney check on my own."}
     consent:
-      custodians: ["hospital", "lab-a", "lab-b"]
+      organization: "hospital-1"
+      custodians: ["hospital", "lab-a", "lab-b", "phr"]

@@ -4,6 +4,10 @@
 
 source: hospital
 
+# The physician who prescribes and on whose behalf the agent requests access. Must be in the MFSSIA
+# physician registry (mfssia-ehealth physician-registry.service.ts) with the same organization.
+physician: {id: "00000000-0000-0000-0002-000000000001", name: "James Wilson", organization: "hospital-1"}
+
 patients:
   patient1:
     - {type: allergy, substance: "Penicillin", day: -400}
