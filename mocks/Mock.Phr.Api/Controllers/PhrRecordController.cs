@@ -100,7 +100,7 @@ public sealed class PhrRecordController(SourceConfig config, SourceState state, 
     private IActionResult BuildResponse(string patientDid, JsonArray records, JsonArray absences) => Ok(new JsonObject
     {
         ["source"] = config.SourceId,
-        ["patient"] = patientDid,
+        ["patientDid"] = patientDid,
         ["respondedAt"] = AbsenceSigner.Iso(DateTime.UtcNow),
         ["records"] = records,
         ["absenceStatements"] = absences,

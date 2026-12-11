@@ -6,7 +6,7 @@ namespace Mock.Phr.Api;
 
 // Signs absence statements with a test key of the source (ECDSA P-256, SHA-256, signature as the
 // 64-byte r||s in base64). The key is created at start; GET /public-key gives the public key.
-// Signed content: the JSON object {patient, periodEnd, periodStart, recordType, source}, keys in
+// Signed content: the JSON object {patientDid, periodEnd, periodStart, recordType, source}, keys in
 // this order, no whitespace, UTF-8.
 public sealed class AbsenceSigner(SourceConfig config)
 {
@@ -21,11 +21,11 @@ public sealed class AbsenceSigner(SourceConfig config)
     };
 
     // signature: "valid", "invalid" (a signature that does not verify) or "none" (unsigned).
-    public JsonObject Statement(string patient, string recordType, DateTime periodStart, DateTime periodEnd, string signature)
+    public JsonObject Statement(string patientDid, string recordType, DateTime periodStart, DateTime periodEnd, string signature)
     {
         var content = new JsonObject
         {
-            ["patient"] = patient,
+            ["patientDid"] = patientDid,
             ["periodEnd"] = Iso(periodEnd),
             ["periodStart"] = Iso(periodStart),
             ["recordType"] = recordType,
