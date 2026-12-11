@@ -7,7 +7,7 @@ governance contraindication closure (GET /contraindication/proof). Nothing here 
 hand-written policy content except the wording of the rules and the allergy rule,
 which is the same for every policy.
 
-The result for metformin is frozen in policy/get_policy-metformin.json for the oracle.
+The result for metformin is frozen in expected/get_policy-metformin.json for the oracle.
 
 Usage: python tools/get_policy.py Metformin [--base-url http://localhost:4000/api]
 """

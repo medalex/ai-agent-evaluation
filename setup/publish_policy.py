@@ -1,4 +1,4 @@
-"""Publish the metformin policy (policy/metformin-policy.json) into the DKG through MFSSIA.
+"""Publish the metformin policy (test-data/policy/metformin-policy.json) into the DKG through MFSSIA.
 
 Run once after `docker compose up` of a fresh environment. The policy is published as an
 rx:ClinicalPolicy asset via POST /rx-governance/policies?direct=true, the setup (genesis) path
@@ -16,7 +16,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-POLICY_FILE = Path(__file__).resolve().parent.parent / "policy" / "metformin-policy.json"
+POLICY_FILE = Path(__file__).resolve().parent.parent / "test-data" / "policy" / "metformin-policy.json"
 DEFAULT_BASE_URL = os.environ.get("MFSSIA_URL", "http://localhost:4000/api")
 
 
