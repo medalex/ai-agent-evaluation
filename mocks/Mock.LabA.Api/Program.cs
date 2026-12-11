@@ -1,6 +1,6 @@
 // Mock API of Lab A, a laboratory known from the care process.
 // Data: test-data/lab-a/data.yaml (DATA_FILE overrides the path).
-// Endpoints: Controllers/LabAnalysisController (GET /lab-analyses), SystemController (/health, /keys) and
+// Endpoints: Controllers/LabAnalysisController (GET /lab-analyses), SystemController (/health, /public-key) and
 // TestCaseController (/test-case, for the runner).
 
 using Mock.LabA.Api;

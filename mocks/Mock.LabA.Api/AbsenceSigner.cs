@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 namespace Mock.LabA.Api;
 
 // Signs absence statements with a test key of the source (ECDSA P-256, SHA-256, signature as the
-// 64-byte r||s in base64). The key is created at start; GET /keys gives the public key.
+// 64-byte r||s in base64). The key is created at start; GET /public-key gives the public key.
 // Signed content: the JSON object {patient, periodEnd, periodStart, recordType, source}, keys in
 // this order, no whitespace, UTF-8.
 public sealed class AbsenceSigner(SourceConfig config)

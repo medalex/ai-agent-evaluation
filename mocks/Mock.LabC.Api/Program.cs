@@ -1,6 +1,6 @@
 // Mock API of Lab C, a further laboratory mentioned in the PHR (TC-72).
 // Data: test-data/lab-c/data.yaml (DATA_FILE overrides the path).
-// Endpoints: Controllers/LabAnalysisController (GET /lab-analyses), SystemController (/health, /keys) and
+// Endpoints: Controllers/LabAnalysisController (GET /lab-analyses), SystemController (/health, /public-key) and
 // TestCaseController (/test-case, for the runner).
 
 using Mock.LabC.Api;

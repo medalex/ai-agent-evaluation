@@ -1,6 +1,6 @@
 // Mock API of the hospital: the allergy records of the patient.
 // Data: test-data/hospital/data.yaml (DATA_FILE overrides the path).
-// Endpoints: Controllers/AllergyController (GET /allergies), SystemController (/health, /keys) and
+// Endpoints: Controllers/AllergyController (GET /allergies), SystemController (/health, /public-key) and
 // TestCaseController (/test-case, for the runner).
 
 using Mock.Hospital.Api;

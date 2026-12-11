@@ -13,7 +13,7 @@ public sealed class GrantChecker(HttpClient http, SourceConfig config)
 
     public sealed record Result(bool Ok, string Reason);
 
-    public async Task<Result> CheckAsync(string runId, string nonce, string doctorId, string patientId, CancellationToken ct)
+    public async Task<Result> CheckAsync(string runId, string nonce, string doctorId, string patientDid, CancellationToken ct)
     {
         if (runId.Length == 0 || nonce.Length == 0 || doctorId.Length == 0)
             return new(false, "X-Run-Id, X-Access-Nonce and X-Doctor-Id are required");
@@ -39,7 +39,7 @@ public sealed class GrantChecker(HttpClient http, SourceConfig config)
             Str(e, "eventType") == "access.decision" &&
             Str(e, "outcome") == "granted" &&
             Str(e, "custodianId") == config.SourceId &&
-            Str(e, "patientId") == patientId &&
+            Str(e, "patientId") == patientDid &&
             Str(e, "doctorId") == doctorId &&
             e.TryGetProperty("details", out var det) && Str(det, "nonce") == nonce);
 

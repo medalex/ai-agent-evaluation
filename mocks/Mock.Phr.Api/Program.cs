@@ -1,6 +1,6 @@
 // Mock API of the patient's personal health record (PHR).
 // Data: test-data/patient/data.yaml (DATA_FILE overrides the path).
-// Endpoints: Controllers/PhrRecordController (GET /phr-records), SystemController (/health, /keys) and
+// Endpoints: Controllers/PhrRecordController (GET /phr-records), SystemController (/health, /public-key) and
 // TestCaseController (/test-case, for the runner).
 
 using Mock.Phr.Api;

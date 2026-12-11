@@ -11,6 +11,6 @@ public sealed class SystemController(SourceConfig config, AbsenceSigner signer) 
     public IActionResult Health() => Ok(new { ok = true, source = config.SourceId });
 
     // The public test key of the source, for checking the signatures of absence statements.
-    [HttpGet("/keys")]
-    public IActionResult Keys() => Ok(signer.PublicKey());
+    [HttpGet("/public-key")]
+    public IActionResult PublicKey() => Ok(signer.PublicKey());
 }

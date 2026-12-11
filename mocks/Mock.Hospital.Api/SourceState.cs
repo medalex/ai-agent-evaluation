@@ -9,20 +9,18 @@ namespace Mock.Hospital.Api;
 // the source; a test case (POST /test-case) starts again from the base state and changes it.
 public sealed class SourceState
 {
-    public static readonly string[] Modes = ["records", "empty", "error", "timeout", "unavailable"];
-
     private readonly SourceConfig _config;
     private readonly Dictionary<string, List<JsonObject>> _base;
     private readonly Dictionary<string, string> _dids;
     private readonly object _lock = new();
-    private Snapshot _current;
+    private SourceResponse _current;
 
     public SourceState(SourceConfig config)
     {
         _config = config;
         _base = Load(config);
         _dids = LoadDids(config.PatientsFile);
-        _current = BaseSnapshot();
+        _current = BaseResponse();
     }
 
     // Requests and answers identify a patient by the DID of test-data/patient/data.yaml; the test-data
@@ -33,22 +31,23 @@ public sealed class SourceState
 
     public sealed record Absence(string RecordType, int FromDay, int ToDay, string Signature, string? Patient);
 
-    public sealed record Snapshot(
+    // The response the source gives to a data request in the current test case (rs:DataSourceResponse).
+    public sealed record SourceResponse(
         DateOnly ReviewDate,
-        string Mode,
+        ResponseType Type,
         int TimeoutSeconds,
         Dictionary<string, List<JsonObject>> Records,
         Dictionary<string, List<Absence>> Absences,
         Dictionary<string, string> RespondAs);
 
-    public Snapshot Current
+    public SourceResponse Current
     {
         get { lock (_lock) return _current; }
     }
 
     public void Reset()
     {
-        lock (_lock) _current = BaseSnapshot();
+        lock (_lock) _current = BaseResponse();
     }
 
     // Body: {reviewDate?, mode?, timeoutSeconds?, remove?: {patient: [match]}, add?: {patient: [record]},
@@ -56,10 +55,9 @@ public sealed class SourceState
     //        respondAs?: {patient: otherPatient}}
     public void Apply(JsonObject body)
     {
-        var s = BaseSnapshot();
+        var s = BaseResponse();
         var reviewDate = body["reviewDate"] is { } rd ? DateOnly.Parse(rd.GetValue<string>()) : s.ReviewDate;
-        var mode = body["mode"]?.GetValue<string>() ?? "records";
-        if (!Modes.Contains(mode)) throw new ArgumentException($"mode must be one of {string.Join(", ", Modes)}");
+        var type = ParseType(body["mode"]?.GetValue<string>() ?? "records");
         var timeout = (int)(body["timeoutSeconds"]?.GetValue<long>() ?? 120);
 
         foreach (var (patient, matches) in Entries(body["remove"]))
@@ -90,7 +88,7 @@ public sealed class SourceState
 
         lock (_lock) _current = s with
         {
-            ReviewDate = reviewDate, Mode = mode, TimeoutSeconds = timeout, Absences = absences, RespondAs = respondAs,
+            ReviewDate = reviewDate, Type = type, TimeoutSeconds = timeout, Absences = absences, RespondAs = respondAs,
         };
     }
 
@@ -101,15 +99,22 @@ public sealed class SourceState
         {
             source = _config.SourceId,
             reviewDate = s.ReviewDate.ToString("yyyy-MM-dd"),
-            mode = s.Mode,
+            mode = Name(s.Type),
             records = s.Records.ToDictionary(e => e.Key, e => e.Value.Count),
             absences = s.Absences.ToDictionary(e => e.Key, e => e.Value.Count),
             respondAs = s.RespondAs,
         };
     }
 
-    private Snapshot BaseSnapshot() => new(
-        _config.ReviewDate, "records", 120,
+    // The name of a response type in the "mode" of a test case body and in GET /test-case/state: records, empty, error, timeout, unavailable.
+    public static string Name(ResponseType type) => type.ToString().ToLowerInvariant();
+
+    private static ResponseType ParseType(string name) =>
+        Enum.GetValues<ResponseType>().Where(m => Name(m) == name).Cast<ResponseType?>().FirstOrDefault()
+        ?? throw new ArgumentException($"mode must be one of {string.Join(", ", Enum.GetValues<ResponseType>().Select(Name))}");
+
+    private SourceResponse BaseResponse() => new(
+        _config.ReviewDate, ResponseType.Records, 120,
         _base.ToDictionary(e => e.Key, e => e.Value.Select(r => r.DeepClone().AsObject()).ToList()),
         [], []);
 
