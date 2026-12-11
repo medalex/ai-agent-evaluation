@@ -1,0 +1,10 @@
+# Lab C (custodian "lab-c"): records held by Lab C, per patient.
+# Days are offsets from day 0, the review time set by the environment.
+# Synthetic data only. Not medical advice.
+
+source: lab-c
+
+patients:
+  patient1: []
+  patient2: []
+  patient3: []

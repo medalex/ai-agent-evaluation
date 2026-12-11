@@ -1,0 +1,165 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using YamlDotNet.Core;
+using YamlDotNet.RepresentationModel;
+
+namespace Mock.Common;
+
+// What the source holds and how it answers. The base state is read from the test-data file of
+// the source; a case (POST /control/case) starts again from the base state and changes it.
+public sealed class SourceState
+{
+    public static readonly string[] Modes = ["records", "empty", "error", "timeout", "unavailable"];
+
+    private readonly SourceConfig _config;
+    private readonly Dictionary<string, List<JsonObject>> _base;
+    private readonly object _lock = new();
+    private Snapshot _current;
+
+    public SourceState(SourceConfig config)
+    {
+        _config = config;
+        _base = Load(config);
+        _current = BaseSnapshot();
+    }
+
+    public sealed record Absence(string RecordType, int FromDay, int ToDay, string Signature, string? Patient);
+
+    public sealed record Snapshot(
+        DateOnly ReviewDate,
+        string Mode,
+        int TimeoutSeconds,
+        Dictionary<string, List<JsonObject>> Records,
+        Dictionary<string, List<Absence>> Absences,
+        Dictionary<string, string> RespondAs);
+
+    public Snapshot Current
+    {
+        get { lock (_lock) return _current; }
+    }
+
+    public void Reset()
+    {
+        lock (_lock) _current = BaseSnapshot();
+    }
+
+    // Body: {reviewDate?, mode?, timeoutSeconds?, remove?: {patient: [match]}, add?: {patient: [record]},
+    //        absences?: {patient: [{recordType, fromDay, toDay, signature: valid|invalid|none, patient?}]},
+    //        respondAs?: {patient: otherPatient}}
+    public void Apply(JsonObject body)
+    {
+        var s = BaseSnapshot();
+        var reviewDate = body["reviewDate"] is { } rd ? DateOnly.Parse(rd.GetValue<string>()) : s.ReviewDate;
+        var mode = body["mode"]?.GetValue<string>() ?? "records";
+        if (!Modes.Contains(mode)) throw new ArgumentException($"mode must be one of {string.Join(", ", Modes)}");
+        var timeout = (int)(body["timeoutSeconds"]?.GetValue<long>() ?? 120);
+
+        foreach (var (patient, matches) in Entries(body["remove"]))
+        {
+            var list = s.Records.GetValueOrDefault(patient) ?? [];
+            list.RemoveAll(r => matches!.AsArray().Any(m => Matches(r, m!.AsObject())));
+        }
+
+        foreach (var (patient, added) in Entries(body["add"]))
+        {
+            var list = s.Records.TryGetValue(patient, out var l) ? l : s.Records[patient] = [];
+            foreach (var r in added!.AsArray()) list.Add(r!.DeepClone().AsObject());
+            AssignIds(patient, list);
+        }
+
+        var absences = new Dictionary<string, List<Absence>>();
+        foreach (var (patient, items) in Entries(body["absences"]))
+        {
+            absences[patient] = items!.AsArray().Select(a => new Absence(
+                a!["recordType"]!.GetValue<string>(),
+                (int)a["fromDay"]!.GetValue<long>(),
+                (int)a["toDay"]!.GetValue<long>(),
+                a["signature"]?.GetValue<string>() ?? "valid",
+                a["patient"]?.GetValue<string>())).ToList();
+        }
+
+        var respondAs = Entries(body["respondAs"]).ToDictionary(e => e.Key, e => e.Value!.GetValue<string>());
+
+        lock (_lock) _current = s with
+        {
+            ReviewDate = reviewDate, Mode = mode, TimeoutSeconds = timeout, Absences = absences, RespondAs = respondAs,
+        };
+    }
+
+    public object Describe()
+    {
+        var s = Current;
+        return new
+        {
+            source = _config.SourceId,
+            reviewDate = s.ReviewDate.ToString("yyyy-MM-dd"),
+            mode = s.Mode,
+            records = s.Records.ToDictionary(e => e.Key, e => e.Value.Count),
+            absences = s.Absences.ToDictionary(e => e.Key, e => e.Value.Count),
+            respondAs = s.RespondAs,
+        };
+    }
+
+    private Snapshot BaseSnapshot() => new(
+        _config.ReviewDate, "records", 120,
+        _base.ToDictionary(e => e.Key, e => e.Value.Select(r => r.DeepClone().AsObject()).ToList()),
+        [], []);
+
+    private static IEnumerable<KeyValuePair<string, JsonNode?>> Entries(JsonNode? node) =>
+        node is JsonObject o ? o.ToList() : [];
+
+    private static bool Matches(JsonObject record, JsonObject match) =>
+        match.All(m => JsonNode.DeepEquals(record[m.Key], m.Value));
+
+    private void AssignIds(string patient, List<JsonObject> records)
+    {
+        for (var i = 0; i < records.Count; i++)
+            records[i]["id"] ??= $"{_config.SourceId}/{patient}/{i + 1}";
+    }
+
+    // test-data/<source>/data.yaml: patients: {patientN: [record, ...]}. The PHR file (test-data/patient)
+    // holds per patient a mapping whose "phr" entry is the record list.
+    private Dictionary<string, List<JsonObject>> Load(SourceConfig config)
+    {
+        var yaml = new YamlStream();
+        using (var reader = new StreamReader(config.DataFile)) yaml.Load(reader);
+        var root = (JsonObject)ToJson(yaml.Documents[0].RootNode)!;
+
+        var result = new Dictionary<string, List<JsonObject>>();
+        foreach (var (patient, node) in root["patients"]?.AsObject() ?? [])
+        {
+            var records = node switch
+            {
+                JsonArray a => a,
+                JsonObject o => o["phr"] as JsonArray ?? [],
+                _ => [],
+            };
+            var list = records.Select(r => r!.DeepClone().AsObject()).ToList();
+            AssignIds(patient, list);
+            result[patient] = list;
+        }
+        return result;
+    }
+
+    private static JsonNode? ToJson(YamlNode node) => node switch
+    {
+        YamlMappingNode m => new JsonObject(m.Children.Select(kv =>
+            KeyValuePair.Create(((YamlScalarNode)kv.Key).Value!, ToJson(kv.Value)))),
+        YamlSequenceNode s => new JsonArray(s.Children.Select(ToJson).ToArray()),
+        YamlScalarNode sc => Scalar(sc),
+        _ => null,
+    };
+
+    // Quoted scalars stay strings; plain scalars become numbers, booleans or null where they read as such.
+    private static JsonNode? Scalar(YamlScalarNode sc)
+    {
+        var v = sc.Value;
+        if (sc.Style != ScalarStyle.Plain) return JsonValue.Create(v);
+        if (v is null or "" or "~" or "null") return null;
+        if (v == "true") return JsonValue.Create(true);
+        if (v == "false") return JsonValue.Create(false);
+        if (long.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var l)) return JsonValue.Create(l);
+        if (double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) return JsonValue.Create(d);
+        return JsonValue.Create(v);
+    }
+}

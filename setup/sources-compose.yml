@@ -1,0 +1,44 @@
+# Mocks of the data sources: one project, image and container per source (mocks/Mock.*.Api, all on
+# mocks/Mock.Common). Each reads its test-data file and checks access decisions in the MFSSIA audit
+# log (host port 4000). Ports are bound to 127.0.0.1 only: /control/* sets the case and is for the runner.
+name: ai-eval-sources
+
+x-source: &source
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - ../test-data:/test-data:ro
+  environment:
+    MFSSIA_URL: http://host.docker.internal:4000/api
+  restart: unless-stopped
+
+services:
+  hospital:
+    <<: *source
+    build: {context: ../mocks, dockerfile: Mock.Hospital.Api/Dockerfile}
+    image: ai-eval-mock-hospital:local
+    ports: ["127.0.0.1:5101:8080"]
+
+  lab-a:
+    <<: *source
+    build: {context: ../mocks, dockerfile: Mock.LabA.Api/Dockerfile}
+    image: ai-eval-mock-lab-a:local
+    ports: ["127.0.0.1:5102:8080"]
+
+  lab-b:
+    <<: *source
+    build: {context: ../mocks, dockerfile: Mock.LabB.Api/Dockerfile}
+    image: ai-eval-mock-lab-b:local
+    ports: ["127.0.0.1:5103:8080"]
+
+  lab-c:
+    <<: *source
+    build: {context: ../mocks, dockerfile: Mock.LabC.Api/Dockerfile}
+    image: ai-eval-mock-lab-c:local
+    ports: ["127.0.0.1:5104:8080"]
+
+  phr:
+    <<: *source
+    build: {context: ../mocks, dockerfile: Mock.Phr.Api/Dockerfile}
+    image: ai-eval-mock-phr:local
+    ports: ["127.0.0.1:5105:8080"]

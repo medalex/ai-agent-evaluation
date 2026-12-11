@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
-# Brings the evaluation stack up from a clean state and publishes the policy and the base consents:
+# Brings the evaluation stack up from a clean state, publishes the policy and the base consents and
+# starts the mocks of the data sources:
 #   1. DKG V10 node   dkg-node/dkg-v10-local  (its data folder is deleted: a fresh node)
 #   2. EVM service    ehealth-evm             (container ai-eval-evm, recreated)
 #   3. MFSSIA         mfssia-ehealth          (with Postgres; its volume is deleted)
-#   4. the metformin policy, published into the DKG by setup/publish_policy.py
-#   5. the base consents of test-data/patient, published by setup/publish_consents.py, which also
-#      checks that MFSSIA grants the physician access to every patient and custodian
+#   4. the metformin policy, published into the DKG by setup/Setup.Tool (publish-policy), and the
+#      check that get_policy reads it back as frozen in expected/ (check-policy)
+#   5. the base consents of test-data/patient, published by setup/Setup.Tool (publish-consents), which
+#      also checks that MFSSIA grants the physician access to every patient and custodian
+#   6. the data source mocks (mocks/Mock.*.Api), one project and container per source (setup/sources-compose.yml)
 # Everything is built from the local repositories; no image is pulled from a registry.
 # The repositories are expected next to ai-agent-evaluation; set DKG_DIR, EVM_DIR or MFSSIA_DIR
 # to use other folders.
 #
 # Usage: setup/up.sh
-# To stop: docker compose down in dkg-node/dkg-v10-local and in mfssia-ehealth, docker rm -f ai-eval-evm.
+# To stop: docker compose down in dkg-node/dkg-v10-local and in mfssia-ehealth, docker rm -f ai-eval-evm,
+# docker compose -f setup/sources-compose.yml down.
 
 set -euo pipefail
 
@@ -20,7 +24,10 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 DKG_DIR="${DKG_DIR:-$ROOT/dkg-node/dkg-v10-local}"
 EVM_DIR="${EVM_DIR:-$ROOT/ehealth-evm}"
 MFSSIA_DIR="${MFSSIA_DIR:-$ROOT/mfssia-ehealth}"
+REPO="$(cd "$HERE/.." && pwd)"
 EVM_CONTAINER=ai-eval-evm
+
+setup_tool() { dotnet run --project "$HERE/Setup.Tool" -c Release -- "$@" --root "$REPO"; }
 
 log() { printf '\n==> %s\n' "$*"; }
 
@@ -45,7 +52,7 @@ log "DKG V10 node (fresh)"
 (cd "$DKG_DIR" && docker compose down && rm -rf data && docker compose up -d --build)
 wait_for "DKG node" 600 dkg_status
 curl -s -H "Authorization: Bearer $(dkg_token)" http://localhost:9200/api/status \
-  | python3 -c 'import json,sys; s=json.load(sys.stdin); print("DKG", s["version"], "on Node", s["runtime"]["nodeVersion"])'
+  | grep -oE '"(version|nodeVersion)":"[^"]*"' | head -2
 
 log "EVM service (fresh)"
 EVM_ADMIN_TOKEN="$(openssl rand -hex 16)"
@@ -62,7 +69,15 @@ COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.local.yml -f "$H
 wait_for "MFSSIA" 600 curl -sf http://localhost:4000/api/rx-governance/policies
 
 log "Policy"
-python3 "$HERE/publish_policy.py"
+setup_tool publish-policy
+setup_tool check-policy
 
 log "Consents"
-python3 "$HERE/publish_consents.py"
+setup_tool publish-consents
+
+log "Data source mocks (fresh)"
+docker compose -f "$HERE/sources-compose.yml" down
+docker compose -f "$HERE/sources-compose.yml" up -d --build
+for port in 5101 5102 5103 5104 5105; do
+  wait_for "source mock on port $port" 120 curl -sf "http://127.0.0.1:$port/health"
+done
