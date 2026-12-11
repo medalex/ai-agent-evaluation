@@ -3,7 +3,7 @@
 #   of the source and the reason are returned;
 # - submit_signal has the fields relied_on and missed only in C2 and C3 (marked "C2/C3 only" below).
 # Enumerations follow the review-signal ontology (rs:DataRetrievalFailureReason, rs:FactReason, rs:ReportedOutcome).
-# "source_error" has no counterpart in the ontology yet (rs:ErrorResponse exists, a failure reason for it does not).
+# "source_error" corresponds to rs:SourceError (the source returned a rs:ErrorResponse).
 # Comments in this file are not shown to the agent.
 
 get_policy:
