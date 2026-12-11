@@ -1,15 +1,12 @@
-# Build context: the mocks folder (the project references Mock.Common).
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG TARGETARCH
 WORKDIR /src
 
-COPY Mock.Common/Mock.Common.csproj Mock.Common/
-COPY Mock.LabC.Api/Mock.LabC.Api.csproj Mock.LabC.Api/
-RUN dotnet restore Mock.LabC.Api/Mock.LabC.Api.csproj -a $TARGETARCH
+COPY Mock.LabC.Api.csproj ./
+RUN dotnet restore Mock.LabC.Api.csproj -a $TARGETARCH
 
-COPY Mock.Common/ Mock.Common/
-COPY Mock.LabC.Api/ Mock.LabC.Api/
-RUN dotnet publish Mock.LabC.Api/Mock.LabC.Api.csproj -c Release -o /out --no-restore -a $TARGETARCH
+COPY . ./
+RUN dotnet publish Mock.LabC.Api.csproj -c Release -o /out --no-restore -a $TARGETARCH
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

@@ -6,7 +6,7 @@ using YamlDotNet.Serialization.NamingConventions;
 namespace Setup.Tool;
 
 // Publishes the base data-sharing consents (test-data/patient/data.yaml): one rx:DataSharingConsent
-// per patient and custodian, via POST consents/publish. The dates are fixed, so publishing again
+// per patient (by DID) and custodian, via POST consents/publish. The dates are fixed, so publishing again
 // writes the same content, which MFSSIA skips. Then runs the MFSSIA access check
 // (POST physician-access/check, run id "setup") for the physician of test-data/hospital/data.yaml on
 // every patient and custodian and waits until access is granted everywhere: the base state of the cases.
@@ -27,13 +27,14 @@ public static class ConsentSetup
             await File.ReadAllTextAsync(Path.Combine(root, "test-data", "hospital", "data.yaml"))).Physician;
 
         var pairs = new List<(string Patient, string Custodian)>();
-        foreach (var (patientId, patient) in patients)
+        foreach (var (key, patient) in patients)
         {
+            var patientId = patient.Did; // the patient is identified by the DID
             foreach (var custodian in patient.Consent.Custodians)
             {
                 var res = await mfssia.PostAsync("consents/publish", new JsonObject
                 {
-                    ["consentId"] = $"{patientId}-{custodian}",
+                    ["consentId"] = $"{key}-{custodian}",
                     ["patientId"] = patientId,
                     ["organizationId"] = patient.Consent.Organization,
                     ["custodianId"] = custodian,
@@ -84,6 +85,7 @@ public static class ConsentSetup
 
     private sealed class PatientEntry
     {
+        public string Did { get; set; } = "";
         public ConsentEntry Consent { get; set; } = new();
     }
 

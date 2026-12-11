@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 
-namespace Mock.Common;
+namespace Mock.LabA.Api;
 
 // The source answers only on an access decision that MFSSIA granted and logged: the requester
 // sends the run id and the nonce of that decision, and the source looks the decision up in the

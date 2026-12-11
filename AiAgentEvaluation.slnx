@@ -3,7 +3,6 @@
     <Project Path="agent/Agent.Tools/Agent.Tools.csproj" />
   </Folder>
   <Folder Name="/mocks/">
-    <Project Path="mocks/Mock.Common/Mock.Common.csproj" />
     <Project Path="mocks/Mock.Hospital.Api/Mock.Hospital.Api.csproj" />
     <Project Path="mocks/Mock.LabA.Api/Mock.LabA.Api.csproj" />
     <Project Path="mocks/Mock.LabB.Api/Mock.LabB.Api.csproj" />

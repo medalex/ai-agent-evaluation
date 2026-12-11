@@ -3,16 +3,17 @@ using System.Text.Json.Nodes;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
 
-namespace Mock.Common;
+namespace Mock.LabA.Api;
 
 // What the source holds and how it answers. The base state is read from the test-data file of
-// the source; a case (POST /control/case) starts again from the base state and changes it.
+// the source; a test case (POST /test-case) starts again from the base state and changes it.
 public sealed class SourceState
 {
     public static readonly string[] Modes = ["records", "empty", "error", "timeout", "unavailable"];
 
     private readonly SourceConfig _config;
     private readonly Dictionary<string, List<JsonObject>> _base;
+    private readonly Dictionary<string, string> _dids;
     private readonly object _lock = new();
     private Snapshot _current;
 
@@ -20,8 +21,15 @@ public sealed class SourceState
     {
         _config = config;
         _base = Load(config);
+        _dids = LoadDids(config.PatientsFile);
         _current = BaseSnapshot();
     }
+
+    // Requests and answers identify a patient by the DID of test-data/patient/data.yaml; the test-data
+    // files and the test case name the patient by the fixture key (patient1, ...).
+    public string? KeyOf(string did) => _dids.FirstOrDefault(e => e.Value == did).Key;
+
+    public string DidOf(string key) => _dids.GetValueOrDefault(key, key);
 
     public sealed record Absence(string RecordType, int FromDay, int ToDay, string Signature, string? Patient);
 
@@ -121,10 +129,7 @@ public sealed class SourceState
     // holds per patient a mapping whose "phr" entry is the record list.
     private Dictionary<string, List<JsonObject>> Load(SourceConfig config)
     {
-        var yaml = new YamlStream();
-        using (var reader = new StreamReader(config.DataFile)) yaml.Load(reader);
-        var root = (JsonObject)ToJson(yaml.Documents[0].RootNode)!;
-
+        var root = ReadYaml(config.DataFile);
         var result = new Dictionary<string, List<JsonObject>>();
         foreach (var (patient, node) in root["patients"]?.AsObject() ?? [])
         {
@@ -139,6 +144,19 @@ public sealed class SourceState
             result[patient] = list;
         }
         return result;
+    }
+
+    // test-data/patient/data.yaml: patients: {patientN: {did, ...}}.
+    private static Dictionary<string, string> LoadDids(string patientsFile) =>
+        (ReadYaml(patientsFile)["patients"]?.AsObject() ?? [])
+            .Where(p => p.Value?["did"] is not null)
+            .ToDictionary(p => p.Key, p => p.Value!["did"]!.GetValue<string>());
+
+    private static JsonObject ReadYaml(string path)
+    {
+        var yaml = new YamlStream();
+        using (var reader = new StreamReader(path)) yaml.Load(reader);
+        return (JsonObject)ToJson(yaml.Documents[0].RootNode)!;
     }
 
     private static JsonNode? ToJson(YamlNode node) => node switch

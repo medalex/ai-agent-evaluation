@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 
-namespace Mock.Common;
+namespace Mock.Hospital.Api;
 
 // Signs absence statements with a test key of the source (ECDSA P-256, SHA-256, signature as the
 // 64-byte r||s in base64). The key is created at start; GET /keys gives the public key.
