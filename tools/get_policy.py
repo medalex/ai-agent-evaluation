@@ -36,7 +36,9 @@ def _get(base_url, path, params=None):
     if params:
         url += "?" + urllib.parse.urlencode(params)
     with urllib.request.urlopen(url, timeout=30) as resp:
-        return json.load(resp)
+        body = json.load(resp)
+    # MFSSIA wraps every answer as {"success", "message", "data", "statusCode", "timestamp"}.
+    return body["data"] if isinstance(body, dict) and "success" in body and "data" in body else body
 
 
 def _clean(value):

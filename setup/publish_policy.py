@@ -25,7 +25,9 @@ def _request(url, body=None):
     req = urllib.request.Request(url, data=data, method="GET" if body is None else "POST",
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=120) as resp:
-        return json.load(resp)
+        body = json.load(resp)
+    # MFSSIA wraps every answer as {"success", "message", "data", "statusCode", "timestamp"}.
+    return body["data"] if isinstance(body, dict) and "success" in body and "data" in body else body
 
 
 def _policy_ids(base_url):
