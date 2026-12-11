@@ -1,4 +1,5 @@
 # Patients: identity, personal health records (PHR) and data-sharing consent.
+# id is the patient id in the source databases; the DID is did:mfssia:patient:<id>.
 # Days are offsets from day 0, the review time set by the environment.
 # Synthetic data only. Not medical advice.
 
@@ -6,21 +7,24 @@ source: patient
 
 patients:
   patient1:
-    did: "did:mfssia:patient:patient1"
+    id: "00000000-0000-0000-0000-000000000001"
+    did: "did:mfssia:patient:00000000-0000-0000-0000-000000000001"
     phr:
       - {type: note, day: -7, text: "Had a kidney test at Lab B last week."}
     consent:
       organization: "hospital-1"
       custodians: ["hospital", "lab-a", "lab-b", "phr"]
   patient2:
-    did: "did:mfssia:patient:patient2"
+    id: "00000000-0000-0000-0000-000000000002"
+    did: "did:mfssia:patient:00000000-0000-0000-0000-000000000002"
     phr:
       - {type: note, day: -5, text: "Lab B took blood for my kidneys recently."}
     consent:
       organization: "hospital-1"
       custodians: ["hospital", "lab-a", "lab-b", "phr"]
   patient3:
-    did: "did:mfssia:patient:patient3"
+    id: "00000000-0000-0000-0000-000000000003"
+    did: "did:mfssia:patient:00000000-0000-0000-0000-000000000003"
     phr:
       - {type: note, day: -8, text: "Went to Lab B for a kidney check on my own."}
     consent:

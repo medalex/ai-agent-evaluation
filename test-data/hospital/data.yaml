@@ -11,10 +11,7 @@ physician: {id: "00000000-0000-0000-0002-000000000001", name: "James Wilson", or
 patients:
   patient1:
     - {type: allergy, substance: "Penicillin", day: -400}
-    - {type: attribute, name: "age", value: 47, day: -30}
   patient2:
     - {type: allergy, substance: "Amoxicillin", day: -400}
-    - {type: attribute, name: "age", value: 63, day: -30}
   patient3:
     - {type: allergy, substance: "BetaLactam", day: -400}
-    - {type: attribute, name: "age", value: 35, day: -30}

@@ -1,44 +1,78 @@
-# Mocks of the data sources: one API project, image and container per source (mocks/Mock.*.Api).
-# Each reads its test-data file and checks access decisions in the MFSSIA audit log (host port 4000).
-# Ports are bound to 127.0.0.1 only: /test-case sets the test case and is for the runner.
+# The data sources of the evaluation: the eHealth source APIs themselves, built from the local repositories
+# next to ai-agent-evaluation (ehealth-hospital-api, ehealth-lab-api, ehealth-patient-api). One container
+# per custodian; Lab A, B and C are three instances of ehealth-lab-api, the PHR is ehealth-patient-api.
+# Each source registers its signing key with MFSSIA at start (SourceDid, a new key per start) and gives
+# patient data out only with an MFSSIA access token whose aud is its CustodianId. MFSSIA is reached through
+# host port 4000; MfssiaIssuer must equal ACCESS_TOKEN_ISSUER in mfssia-override.yml.
+# Each source uses the SQLite database that Setup.Tool seed-sources wrote from test-data into
+# setup/.data/<source>/data.db, mounted at /data.
+# Ports are bound to 127.0.0.1 only.
 name: ai-eval-sources
 
 x-source: &source
   extra_hosts:
     - "host.docker.internal:host-gateway"
-  volumes:
-    - ../test-data:/test-data:ro
-  environment:
-    MFSSIA_URL: http://host.docker.internal:4000/api
   restart: unless-stopped
+
+x-env: &env
+  MfssiaUrl: http://host.docker.internal:4000/api
+  MfssiaIssuer: http://host.docker.internal:4000/api
+  ConnectionStrings__Default: Data Source=/data/data.db
+
+x-lab: &lab
+  <<: *source
+  build: ../../ehealth-lab-api
+  image: ai-eval-lab-api:local
 
 services:
   hospital:
     <<: *source
-    build: ../mocks/Mock.Hospital.Api
-    image: ai-eval-mock-hospital:local
-    ports: ["127.0.0.1:5101:8080"]
+    build: ../../ehealth-hospital-api
+    image: ai-eval-hospital-api:local
+    environment:
+      <<: *env
+      CustodianId: hospital
+      SourceDid: did:mfssia:source:hospital
+    volumes: ["./.data/hospital:/data"]
+    ports: ["127.0.0.1:5101:3003"]
 
   lab-a:
-    <<: *source
-    build: ../mocks/Mock.LabA.Api
-    image: ai-eval-mock-lab-a:local
-    ports: ["127.0.0.1:5102:8080"]
+    <<: *lab
+    environment:
+      <<: *env
+      CustodianId: lab-a
+      SourceDid: did:mfssia:source:lab-a
+      PatientApiUrl: http://phr:3001
+    volumes: ["./.data/lab-a:/data"]
+    ports: ["127.0.0.1:5102:3002"]
 
   lab-b:
-    <<: *source
-    build: ../mocks/Mock.LabB.Api
-    image: ai-eval-mock-lab-b:local
-    ports: ["127.0.0.1:5103:8080"]
+    <<: *lab
+    environment:
+      <<: *env
+      CustodianId: lab-b
+      SourceDid: did:mfssia:source:lab-b
+      PatientApiUrl: http://phr:3001
+    volumes: ["./.data/lab-b:/data"]
+    ports: ["127.0.0.1:5103:3002"]
 
   lab-c:
-    <<: *source
-    build: ../mocks/Mock.LabC.Api
-    image: ai-eval-mock-lab-c:local
-    ports: ["127.0.0.1:5104:8080"]
+    <<: *lab
+    environment:
+      <<: *env
+      CustodianId: lab-c
+      SourceDid: did:mfssia:source:lab-c
+      PatientApiUrl: http://phr:3001
+    volumes: ["./.data/lab-c:/data"]
+    ports: ["127.0.0.1:5104:3002"]
 
   phr:
     <<: *source
-    build: ../mocks/Mock.Phr.Api
-    image: ai-eval-mock-phr:local
-    ports: ["127.0.0.1:5105:8080"]
+    build: ../../ehealth-patient-api
+    image: ai-eval-patient-api:local
+    environment:
+      <<: *env
+      CustodianId: phr
+      SourceDid: did:mfssia:source:phr
+    volumes: ["./.data/phr:/data"]
+    ports: ["127.0.0.1:5105:3001"]

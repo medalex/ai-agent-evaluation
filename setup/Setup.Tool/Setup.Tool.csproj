@@ -10,6 +10,10 @@
 
   <ItemGroup>
     <ProjectReference Include="../../agent/Agent.Tools/Agent.Tools.csproj" />
+    <!-- The data source APIs, for their EF Core models (seed-sources); the repositories sit next to ai-agent-evaluation. -->
+    <ProjectReference Include="../../../ehealth-hospital-api/src/EHealth.Hospital.Api/EHealth.Hospital.Api.csproj" />
+    <ProjectReference Include="../../../ehealth-lab-api/src/EHealth.Lab.Api/EHealth.Lab.Api.csproj" />
+    <ProjectReference Include="../../../ehealth-patient-api/src/EHealth.Patient.Api/EHealth.Patient.Api.csproj" />
     <PackageReference Include="YamlDotNet" Version="16.3.0" />
   </ItemGroup>
 

@@ -14,3 +14,6 @@ services:
       DKG_WRITE_MODE: draft
       EVM_URL: http://host.docker.internal:3010
       EVM_ADMIN_TOKEN: ${EVM_ADMIN_TOKEN:?export EVM_ADMIN_TOKEN (the ADMIN_TOKEN of the EVM container)}
+      # iss of the access tokens: the MFSSIA API as the source containers reach it (MfssiaIssuer in
+      # sources-compose.yml). The signing key is generated at start.
+      ACCESS_TOKEN_ISSUER: http://host.docker.internal:4000/api
