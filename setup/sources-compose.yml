@@ -18,6 +18,9 @@ x-env: &env
   MfssiaUrl: http://host.docker.internal:4000/api
   MfssiaIssuer: http://host.docker.internal:4000/api
   ConnectionStrings__Default: Data Source=/data/data.db
+  # Start of a signed absence statement when the request gives no period: the sources hold the records
+  # of test-data, which reach back at most a few years before day 0.
+  RecordsSince: "2000-01-01T00:00:00Z"
 
 x-lab: &lab
   <<: *source
