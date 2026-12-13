@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using EHealth.Lab.Models;
 using EHealth.PatientApi.Models;
 using Microsoft.EntityFrameworkCore;
@@ -17,11 +19,12 @@ namespace Setup.Tool;
 //   phr        ehealth-patient-api   the patients of test-data/patient (id) and their PHR entries
 //   hospital   ehealth-hospital-api  allergies
 //   lab-a/b/c  ehealth-lab-api       lab results
-// A record's time is day 0 plus its day offset; day 0 is the review date (00:00 UTC). The commitments of
-// records (committed: true) are not published here.
+// A record's time is day 0 plus its day offset; day 0 is the review date (00:00 UTC). A record's id is the id
+// it has in the test data (a GUID), or else one derived from the source, the patient and the place of the
+// record, the same at every seeding (see Fields.Id). The commitments of records (committed: true) are not
+// published here.
 public static class SourceSeed
 {
-    private const string PatientDidPrefix = "did:mfssia:patient:";
     private static readonly string[] Labs = ["lab-a", "lab-b", "lab-c"];
 
     public static async Task<int> SeedAsync(string root, string outDir, DateOnly reviewDate)
@@ -29,10 +32,10 @@ public static class SourceSeed
         var day0 = reviewDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var patients = Read<PatientFile>(root, "patient").Patients;
         foreach (var (key, p) in patients)
-            if (!Guid.TryParse(p.Id, out var id) || p.Did != PatientDidPrefix + id)
-                throw new InvalidDataException($"test-data/patient: {key} needs an id (GUID) and the DID {PatientDidPrefix}<id>");
-        Guid IdOf(string key, string file) => patients.TryGetValue(key, out var p)
-            ? Guid.Parse(p.Id)
+            if (!EHealth.PatientApi.PatientDid.IsValid(p.Did))
+                throw new InvalidDataException($"test-data/patient: {key} needs the DID {EHealth.PatientApi.PatientDid.Prefix}<uuid>");
+        string IdOf(string key, string file) => patients.TryGetValue(key, out var p)
+            ? p.Did
             : throw new InvalidDataException($"test-data/{file}: patient {key} is not in test-data/patient");
 
         await Write<PatientDb>(outDir, "phr", o => new PatientDb(o), db =>
@@ -42,23 +45,23 @@ public static class SourceSeed
                 // The test data hold no personal details; the key names the patient.
                 db.Patients.Add(new Patient
                 {
-                    Id = Guid.Parse(p.Id), FirstName = key, LastName = "", Email = "", Gender = Gender.Other,
+                    Id = p.Did, FirstName = key, LastName = "", Email = "", Gender = Gender.Other,
                 });
-                foreach (var r in p.Phr)
+                foreach (var (r, i) in p.Phr.Select((r, i) => (r, i)))
                 {
-                    var record = new Fields(r, "patient", key);
+                    var record = new Fields(r, "patient", key, i);
                     switch (record.Type)
                     {
                         case "note":
                             db.PhrNotes.Add(new PhrNote
                             {
-                                PatientId = Guid.Parse(p.Id), Text = record.Get("text"), RecordedAt = record.Time(day0),
+                                Id = record.Id, PatientId = p.Did, Text = record.Get("text"), RecordedAt = record.Time(day0),
                             });
                             break;
                         case "allergy":
                             db.AllergyRecords.Add(new PatientAllergy
                             {
-                                PatientId = Guid.Parse(p.Id), Substance = record.Get("substance"),
+                                Id = record.Id, PatientId = p.Did, Substance = record.Get("substance"),
                                 SnomedCode = record.Find("code") ?? "", Source = "phr", RecordedAt = record.Time(day0),
                             });
                             break;
@@ -73,15 +76,15 @@ public static class SourceSeed
         await Write<HospitalDb>(outDir, "hospital", o => new HospitalDb(o), db =>
         {
             foreach (var (key, records) in Read<SourceFile>(root, "hospital").Patients)
-                foreach (var r in records)
+                foreach (var (r, i) in records.Select((r, i) => (r, i)))
                 {
-                    var record = new Fields(r, "hospital", key);
+                    var record = new Fields(r, "hospital", key, i);
                     if (record.Type != "allergy") throw record.Unexpected();
                     db.AllergyRecords.Add(new HospitalAllergy
                     {
-                        PatientId = IdOf(key, "hospital"), Substance = record.Get("substance"),
+                        Id = record.Id, PatientId = IdOf(key, "hospital"), Substance = record.Get("substance"),
                         SnomedCode = record.Find("code") ?? "", CodeSystem = record.Find("codeSystem") ?? "",
-                        Source = "hospital", RecordedAt = record.Time(day0),
+                        RecordedAt = record.Time(day0),
                     });
                 }
             return db.ChangeTracker.Entries().Count();
@@ -92,16 +95,16 @@ public static class SourceSeed
             await Write<LabDb>(outDir, lab, o => new LabDb(o), db =>
             {
                 foreach (var (key, records) in Read<SourceFile>(root, lab).Patients)
-                    foreach (var r in records)
+                    foreach (var (r, i) in records.Select((r, i) => (r, i)))
                     {
-                        var record = new Fields(r, lab, key);
+                        var record = new Fields(r, lab, key, i);
                         if (record.Type != "lab_result") throw record.Unexpected();
                         var result = new LabResult
                         {
-                            Id = Guid.NewGuid(), PatientId = IdOf(key, lab), LoincCode = record.Find("loinc") ?? "",
+                            Id = record.Id, PatientId = IdOf(key, lab), LoincCode = record.Find("loinc") ?? "",
                             Metric = record.Get("metric"), Formula = EGfrFormula.Other,
                             Value = decimal.Parse(record.Get("value"), System.Globalization.CultureInfo.InvariantCulture),
-                            Unit = record.Get("unit"), MeasuredBy = lab, MeasuredAt = record.Time(day0),
+                            Unit = record.Get("unit"), MeasuredAt = record.Time(day0),
                         };
                         result.LeafHash = LabResult.ComputeLeafHash(
                             result.Id, result.PatientId, result.LoincCode, result.Value, result.Unit);
@@ -141,9 +144,15 @@ public static class SourceSeed
             .Deserialize<T>(File.ReadAllText(Path.Combine(root, "test-data", source, "data.yaml")));
 
     // One record of a test-data file: a YAML mapping of scalars, read as strings.
-    private sealed class Fields(Dictionary<string, object?> values, string file, string patient)
+    // index: the place of the record among the records of the patient in the file.
+    private sealed class Fields(Dictionary<string, object?> values, string file, string patient, int index)
     {
         public string Type => Get("type");
+
+        // The id in the test data, or else the first 16 bytes of SHA-256("<file>/<patient>/<index>").
+        public Guid Id => Find("id") is { } id
+            ? Guid.Parse(id)
+            : new Guid(SHA256.HashData(Encoding.UTF8.GetBytes($"{file}/{patient}/{index}"))[..16]);
 
         public string? Find(string name) => values.TryGetValue(name, out var v) ? v?.ToString() : null;
 
@@ -163,7 +172,6 @@ public static class SourceSeed
 
     private sealed class PatientEntry
     {
-        public string Id { get; set; } = "";
         public string Did { get; set; } = "";
         public List<Dictionary<string, object?>> Phr { get; set; } = [];
     }

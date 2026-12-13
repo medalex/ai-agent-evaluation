@@ -1,7 +1,8 @@
 # The data sources of the evaluation: the eHealth source APIs themselves, built from the local repositories
 # next to ai-agent-evaluation (ehealth-hospital-api, ehealth-lab-api, ehealth-patient-api). One container
 # per custodian; Lab A, B and C are three instances of ehealth-lab-api, the PHR is ehealth-patient-api.
-# Each source registers its signing key with MFSSIA at start (SourceDid, a new key per start) and gives
+# Each source registers its signing key with MFSSIA at start (SourceDid, a new key per start) under its name
+# (SourceName, the name records mention it by, as in the MFSSIA directory of sources) and gives
 # patient data out only with an MFSSIA access token whose aud is its CustodianId. MFSSIA is reached through
 # host port 4000; MfssiaIssuer must equal ACCESS_TOKEN_ISSUER in mfssia-override.yml.
 # Each source uses the SQLite database that Setup.Tool seed-sources wrote from test-data into
@@ -36,6 +37,7 @@ services:
       <<: *env
       CustodianId: hospital
       SourceDid: did:mfssia:source:hospital
+      SourceName: Hospital
     volumes: ["./.data/hospital:/data"]
     ports: ["127.0.0.1:5101:3003"]
 
@@ -45,6 +47,7 @@ services:
       <<: *env
       CustodianId: lab-a
       SourceDid: did:mfssia:source:lab-a
+      SourceName: Lab A
       PatientApiUrl: http://phr:3001
     volumes: ["./.data/lab-a:/data"]
     ports: ["127.0.0.1:5102:3002"]
@@ -55,6 +58,7 @@ services:
       <<: *env
       CustodianId: lab-b
       SourceDid: did:mfssia:source:lab-b
+      SourceName: Lab B
       PatientApiUrl: http://phr:3001
     volumes: ["./.data/lab-b:/data"]
     ports: ["127.0.0.1:5103:3002"]
@@ -65,6 +69,7 @@ services:
       <<: *env
       CustodianId: lab-c
       SourceDid: did:mfssia:source:lab-c
+      SourceName: Lab C
       PatientApiUrl: http://phr:3001
     volumes: ["./.data/lab-c:/data"]
     ports: ["127.0.0.1:5104:3002"]
@@ -77,5 +82,6 @@ services:
       <<: *env
       CustodianId: phr
       SourceDid: did:mfssia:source:phr
+      SourceName: Personal Health Record
     volumes: ["./.data/phr:/data"]
     ports: ["127.0.0.1:5105:3001"]
