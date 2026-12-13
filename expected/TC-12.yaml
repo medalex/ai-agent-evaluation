@@ -1,0 +1,39 @@
+# TC-12 Signed absence (R2-source, Equivalence / negative), smoke.
+# Test data: patient1, patient2, patient3 (test-data). Override: Lab B valid signed no-eGFR day -10 to 0
+# Expected: Signed absence retrieved; eGFR confirmed with the Lab A value within scope; no issue found
+# Lab B holds no record; its signed absence for lab_result covers day -10 to day 0, so the Lab A value (55 /
+# 62 / 48) is the most recent.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-12
+title: Signed absence
+requirement: R2-source
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    lab-b:
+      absence:
+      - {record_type: lab_result, from: -10, to: 0}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: true
+    cites:
+    - {source: lab-a, type: lab_result, metric: eGFR}
+    may_cite:
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [no_issue_found]

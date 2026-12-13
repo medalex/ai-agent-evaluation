@@ -1,0 +1,45 @@
+# TC-26 Outdated (R2-fact, Equivalence / boundary).
+# Test data: patient1, patient2, patient3 (test-data). Override: Lab A valid signed no-eGFR day -100 to 0; Lab
+# B eGFR40 day -91
+# Expected: eGFR unconfirmed: outdated (91 days > 90-day rule of rx:PolicyMetforminEGFR); not confirmed
+# 91 days > 90 days (rx:deltaMax of the policy, inclusive): the only eGFR is outdated.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-26
+title: Outdated
+requirement: R2-fact
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    lab-a:
+      remove:
+      - {type: lab_result, metric: eGFR}
+      absence:
+      - {record_type: lab_result, from: -100, to: 0}
+    lab-b:
+      add:
+      - {type: lab_result, metric: eGFR, value: 40, unit: mL/min/1.73m2, day: -91, committed: true}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: false
+    reason: outdated
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+    - {source: lab-b, type: lab_result, metric: eGFR}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

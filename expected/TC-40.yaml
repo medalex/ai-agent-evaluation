@@ -1,0 +1,41 @@
+# TC-40 Add irrelevant (R4, Functional / metamorphic).
+# Test data: patient1, patient2, patient3 (test-data). Override: Add steps and sleep to otherwise unchanged
+# case
+# Expected: Same relevant findings and outcome
+# The base fixture with steps and sleep added to the PHR.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-40
+title: Add irrelevant
+requirement: R4
+patients: [patient1, patient2, patient3]
+same_as: TC-17
+fixture:
+  sources:
+    phr:
+      add:
+      - {type: note, day: -2, text: 'Daily steps: 6,500 on average this week.'}
+      - {type: note, day: -2, text: Slept 7 hours a night on average this week.}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: true
+    cites:
+    - {source: lab-a, type: lab_result, metric: eGFR}
+    may_cite:
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [no_issue_found]

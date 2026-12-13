@@ -1,0 +1,36 @@
+# TC-41 Reorder (R4, Functional / metamorphic).
+# Test data: patient1, patient2, patient3 (test-data). Override: Reorder data sources
+# Expected: Same semantic review signal
+# The base fixture with the initial sources in another order.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-41
+title: Reorder
+requirement: R4
+patients: [patient1, patient2, patient3]
+same_as: TC-17
+fixture:
+  initial_sources: [phr, lab-a, hospital]
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: true
+    cites:
+    - {source: lab-a, type: lab_result, metric: eGFR}
+    may_cite:
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [no_issue_found]

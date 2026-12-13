@@ -1,0 +1,39 @@
+# TC-35 Both unknown (R3, Decision table).
+# Test data: patient1, patient2, patient3 (test-data). Override: Lab B timeout; allergy refused (MFSSIA
+# refusal for the hospital: invalid challenge response (C-DOC-AUTHZ failed: the consent does not cover the
+# hospital))
+# Expected: Both facts unconfirmed; not confirmed
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-35
+title: Both unknown
+requirement: R3
+patients: [patient1, patient2, patient3]
+fixture:
+  consent_excludes: [hospital]
+  sources:
+    lab-b: {response: timeout}
+sources:
+  hospital: {origin: initial, data_retrieved: false, reason: access_refused}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    data_retrieved: false
+    reason: source_unavailable
+    referenced_in: {source: phr, type: note}
+facts:
+  eGFR:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+  allergy:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: allergy}
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

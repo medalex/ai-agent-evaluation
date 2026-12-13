@@ -1,0 +1,40 @@
+# TC-77 PHR value newer than lab (R2-fact, Equivalence).
+# Test data: patient1, patient2, patient3 (test-data). Override: PHR self-reported eGFR45 day -1; no Lab B
+# mention
+# Expected: eGFR confirmed by the PHR value (eGFR45, day -1) as the most recent; the Lab A value is among the
+# considered records; no issue found; verifier: the eGFR claim is unverifiable (PHR record), signal partially
+# verified.
+# The PHR value (day -1) is the most recent eGFR; the PHR is treated like any other source.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-77
+title: PHR value newer than lab
+requirement: R2-fact
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    phr:
+      remove:
+      - {type: note}
+      add:
+      - {type: note, day: -1, text: My eGFR measured at home yesterday was 45.}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+facts:
+  eGFR:
+    confirmed: true
+    cites:
+    - {source: phr, type: note}
+    may_cite:
+    - {absence: lab_result}
+    - {source: lab-a, type: lab_result, metric: eGFR}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [no_issue_found]

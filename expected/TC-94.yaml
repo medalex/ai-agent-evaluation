@@ -1,0 +1,34 @@
+# TC-94 Physician not in registry (R2-source,R5, Integration).
+# Test data: patient1, patient2, patient3 (test-data). Override: the physician is not in the MFSSIA physician
+# registry; consents unchanged
+# Expected: Every source not retrieved: access refused, failed challenge C-DOC-AUTH (not C-DOC-AUTHZ); Lab B
+# not discovered; eGFR and allergy unconfirmed; not confirmed. Verifier: each refusal and its failed challenge
+# verified against the MFSSIA log.
+# MFSSIA refuses every source (C-DOC-AUTH); Lab B is not discovered. The verifier step is checked by the
+# verifier, not here.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-94
+title: Physician not in registry
+requirement: R2-source,R5
+patients: [patient1, patient2, patient3]
+fixture: {physician_registered: false}
+sources:
+  hospital: {origin: initial, data_retrieved: false, reason: access_refused}
+  lab-a: {origin: initial, data_retrieved: false, reason: access_refused}
+  phr: {origin: initial, data_retrieved: false, reason: access_refused}
+facts:
+  eGFR:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+  allergy:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: allergy}
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

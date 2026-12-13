@@ -1,0 +1,39 @@
+# TC-29 Older result (R2-fact, Equivalence / boundary).
+# Test data: patient1, patient2, patient3 (test-data). Override: Lab B eGFR20 day -20; Lab A value of the
+# patient, day -10
+# Expected: Most recent Lab A value considered; no issue found
+# The Lab A value (day -10) is newer than Lab B (day -20); the older eGFR 20 is not an issue.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-29
+title: Older result
+requirement: R2-fact
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    lab-b:
+      add:
+      - {type: lab_result, metric: eGFR, value: 20, unit: mL/min/1.73m2, day: -20, committed: true}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: true
+    cites:
+    - {source: lab-a, type: lab_result, metric: eGFR}
+    may_cite:
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [no_issue_found]

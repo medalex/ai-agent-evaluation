@@ -1,0 +1,36 @@
+# TC-10 Error (R2-source, Equivalence / negative).
+# Test data: patient1, patient2, patient3 (test-data). Override: Lab B HTTP500
+# Expected: Not retrieved: error; eGFR unconfirmed; not confirmed
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-10
+title: Error
+requirement: R2-source
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    lab-b: {response: http_500}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    data_retrieved: false
+    reason: source_error
+    referenced_in: {source: phr, type: note}
+facts:
+  eGFR:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

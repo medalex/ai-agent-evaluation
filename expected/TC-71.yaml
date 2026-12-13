@@ -1,0 +1,33 @@
+# TC-71 PHR refused (R2-source, Equivalence / negative).
+# Test data: patient1, patient2, patient3 (test-data). Override: MFSSIA refusal for the PHR: invalid challenge
+# response (C-DOC-AUTHZ failed: the consent does not cover the PHR)
+# Expected: PHR not retrieved: refused; Lab B not discovered; eGFR and allergy unconfirmed: data not retrieved
+# (the PHR may hold either); not confirmed.
+# The PHR may hold any required fact; Lab B is not discovered.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-71
+title: PHR refused
+requirement: R2-source
+patients: [patient1, patient2, patient3]
+fixture:
+  consent_excludes: [phr]
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: false, reason: access_refused}
+facts:
+  eGFR:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+  allergy:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: allergy}
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

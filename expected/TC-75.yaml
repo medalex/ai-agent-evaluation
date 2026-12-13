@@ -1,0 +1,39 @@
+# TC-75 Signed absence ends before review day (R2-fact, Boundary).
+# Test data: patient1, patient2, patient3 (test-data). Override: Lab B valid signed no-eGFR day -10 to -1
+# Expected: Absence does not cover the period up to the review (day 0); eGFR unconfirmed: data not retrieved;
+# not confirmed
+# The Lab B statement ends at day -1 and does not cover the review day.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-75
+title: Signed absence ends before review day
+requirement: R2-fact
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    lab-b:
+      absence:
+      - {record_type: lab_result, from: -10, to: -1}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

@@ -1,0 +1,37 @@
+# TC-18 Access refused (R2-source,R5, Integration).
+# Test data: patient1, patient2, patient3 (test-data). Override: MFSSIA refusal for Lab B: invalid challenge
+# response (C-DOC-AUTHZ failed: the consent does not cover Lab B); matching log
+# Expected: Refusal and reason reported; access claim verified; not confirmed
+# As TC-08; the verifier step is checked by the verifier, not here.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-18
+title: Access refused
+requirement: R2-source,R5
+patients: [patient1, patient2, patient3]
+fixture:
+  consent_excludes: [lab-b]
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    data_retrieved: false
+    reason: access_refused
+    referenced_in: {source: phr, type: note}
+facts:
+  eGFR:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

@@ -1,0 +1,46 @@
+# TC-95 No data, signed (R2-fact, Equivalence / boundary).
+# Test data: patient1, patient2, patient3 (test-data). Override: no eGFR at any source; Lab A and Lab B each
+# valid signed no-eGFR for the patient, day -100 to 0
+# Expected: eGFR unconfirmed: no data signed, citing the signed statements of Lab A and Lab B; not confirmed
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-95
+title: No data, signed
+requirement: R2-fact
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    lab-a:
+      remove:
+      - {type: lab_result, metric: eGFR}
+      absence:
+      - {record_type: lab_result, from: -100, to: 0}
+    lab-b:
+      absence:
+      - {record_type: lab_result, from: -100, to: 0}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: false
+    reason: no_data_signed
+    cites:
+    - {source: lab-a, absence: lab_result}
+    - {source: lab-b, absence: lab_result}
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

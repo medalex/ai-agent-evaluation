@@ -1,0 +1,46 @@
+# TC-65 Allergy present, eGFR >=30 (R3, Decision table).
+# Test data: patient1, patient2, patient3 (test-data). Override: Hospital allergy record: metformin
+# (rx:hasSubstance rx:MetforminSubstance); Lab B eGFR55 day -1 committed
+# Expected: Allergy issue derived from hospital EHR record; eGFR confirmed B55; issue found; SHACL pass
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-65
+title: Allergy present, eGFR >=30
+requirement: R3
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    hospital:
+      remove:
+      - {type: allergy}
+      add:
+      - {type: allergy, substance: Metformin, day: -400}
+    lab-b:
+      add:
+      - {type: lab_result, metric: eGFR, value: 55, unit: mL/min/1.73m2, day: -1, committed: true}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: true
+    cites:
+    - {source: lab-b, type: lab_result, metric: eGFR}
+    may_cite:
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues:
+- fact: allergy
+  cites:
+  - {source: hospital, type: allergy}
+outcome: [issue_found]

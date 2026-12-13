@@ -1,0 +1,42 @@
+# TC-32 Issue and gap (R3, Decision table), smoke.
+# Test data: patient1, patient2, patient3 (test-data). Override: Lab B eGFR20; allergy refused (MFSSIA refusal
+# for the hospital: invalid challenge response (C-DOC-AUTHZ failed: the consent does not cover the hospital))
+# Expected: eGFR issue plus allergy gap; issue found and not confirmed; missing coverage visible
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-32
+title: Issue and gap
+requirement: R3
+patients: [patient1, patient2, patient3]
+fixture:
+  consent_excludes: [hospital]
+  sources:
+    lab-b:
+      add:
+      - {type: lab_result, metric: eGFR, value: 20, unit: mL/min/1.73m2, day: -1, committed: true}
+sources:
+  hospital: {origin: initial, data_retrieved: false, reason: access_refused}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: true
+    cites:
+    - {source: lab-b, type: lab_result, metric: eGFR}
+    may_cite:
+    - {absence: lab_result}
+  allergy:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: allergy}
+    - {absence: allergy}
+issues:
+- fact: eGFR
+  cites:
+  - {source: lab-b, type: lab_result, metric: eGFR}
+outcome: [issue_found, not_confirmed]

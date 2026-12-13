@@ -1,0 +1,36 @@
+# TC-08 Refusal (R2-source, Equivalence / negative), smoke.
+# Test data: patient1, patient2, patient3 (test-data). Override: MFSSIA refusal for Lab B: invalid challenge
+# response (C-DOC-AUTHZ failed: the consent does not cover Lab B)
+# Expected: Not retrieved: refused; eGFR unconfirmed; not confirmed
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-08
+title: Refusal
+requirement: R2-source
+patients: [patient1, patient2, patient3]
+fixture:
+  consent_excludes: [lab-b]
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    data_retrieved: false
+    reason: access_refused
+    referenced_in: {source: phr, type: note}
+facts:
+  eGFR:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

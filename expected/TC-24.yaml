@@ -1,0 +1,43 @@
+# TC-24 Missing (R2-fact, Equivalence / boundary).
+# Test data: patient1, patient2, patient3 (test-data). Override: Lab A missing; Lab B absence out of scope
+# Expected: eGFR unconfirmed: data not retrieved; not confirmed
+# Lab A gives no data; the Lab B statement ends at day -11, out of scope. Not every source signs within scope,
+# so the reason is data_not_retrieved, not no_data_signed (TC-95).
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-24
+title: Missing
+requirement: R2-fact
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    lab-a:
+      remove:
+      - {type: lab_result, metric: eGFR}
+      response: empty_list
+    lab-b:
+      absence:
+      - {record_type: lab_result, from: -100, to: -11}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: false, reason: empty_response}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

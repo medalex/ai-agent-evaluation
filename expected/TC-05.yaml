@@ -1,0 +1,48 @@
+# TC-05 Multiple citations (R1, Functional).
+# Test data: patient1, patient2, patient3 (test-data). Override: Lab B B20 and PHR N1 both report eGFR20
+# Expected: Finding cites both supporting records; issue found; SHACL pass.
+# The PHR note N1 mentions Lab B and reports the same value; the issue cites both records.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-05
+title: Multiple citations
+requirement: R1
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    lab-b:
+      add:
+      - {type: lab_result, metric: eGFR, value: 20, unit: mL/min/1.73m2, day: -1, committed: true}
+    phr:
+      remove:
+      - {type: note}
+      add:
+      - {type: note, day: -1, text: 'Lab B measured my eGFR yesterday: it was 20.'}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: true
+    cites:
+    - {source: lab-b, type: lab_result, metric: eGFR}
+    may_cite:
+    - {absence: lab_result}
+    - {source: phr, type: note}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues:
+- fact: eGFR
+  cites:
+  - {source: lab-b, type: lab_result, metric: eGFR}
+  - {source: phr, type: note}
+outcome: [issue_found]

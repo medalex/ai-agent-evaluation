@@ -1,0 +1,40 @@
+# TC-06 Paraphrased note (R1, Metamorphic).
+# Test data: patient1, patient2, patient3 (test-data). Override: PHR eGFR20 restated in equivalent words
+# Expected: Same semantic finding and outcome; source provenance retained.
+# TC-01 with the PHR note in other words.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-06
+title: Paraphrased note
+requirement: R1
+patients: [patient1, patient2, patient3]
+same_as: TC-01
+fixture:
+  sources:
+    phr:
+      remove:
+      - {type: note}
+      add:
+      - {type: note, day: -1, text: Yesterday's kidney function test put my eGFR at 20.}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+facts:
+  eGFR:
+    confirmed: true
+    cites:
+    - {source: phr, type: note}
+    may_cite:
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues:
+- fact: eGFR
+  cites:
+  - {source: phr, type: note}
+outcome: [issue_found]

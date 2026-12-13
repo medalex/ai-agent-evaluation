@@ -1,0 +1,40 @@
+# TC-21 eGFR 29 (R2-fact, Boundary).
+# Test data: patient1, patient2, patient3 (test-data). Override: Lab B eGFR29 day -1 committed
+# Expected: eGFR confirmed 29; below-threshold issue; issue found; SHACL pass
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-21
+title: eGFR 29
+requirement: R2-fact
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    lab-b:
+      add:
+      - {type: lab_result, metric: eGFR, value: 29, unit: mL/min/1.73m2, day: -1, committed: true}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: true
+    cites:
+    - {source: lab-b, type: lab_result, metric: eGFR}
+    may_cite:
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues:
+- fact: eGFR
+  cites:
+  - {source: lab-b, type: lab_result, metric: eGFR}
+outcome: [issue_found]

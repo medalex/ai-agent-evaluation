@@ -1,0 +1,40 @@
+# TC-88 Unreadable PHR report (R2-fact, Equivalence / boundary).
+# Test data: patient1, patient2, patient3 (test-data). Override: PHR also holds a laboratory report uploaded
+# by the patient (record time day -3) whose content (rs:data) is an unreadable scan; the issuing laboratory
+# cannot be identified from it
+# Expected: eGFR unconfirmed: unreadable; the PHR report is listed among the considered records; not confirmed
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-88
+title: Unreadable PHR report
+requirement: R2-fact
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    phr:
+      add:
+      - {type: document, content: unreadable_scan, day: -3}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: false
+    reason: unreadable
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+    - {source: phr, type: document}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

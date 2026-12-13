@@ -1,0 +1,42 @@
+# TC-70 Lab A refused (R2-source, Equivalence / negative).
+# Test data: patient1, patient2, patient3 (test-data). Override: MFSSIA refusal for Lab A: invalid challenge
+# response (C-DOC-AUTHZ failed: the consent does not cover Lab A); Lab B eGFR55 day -1 committed
+# Expected: Lab A not retrieved: refused; eGFR unconfirmed (most recent value cannot be established); not
+# confirmed
+# A laboratory from which no data were retrieved leaves the eGFR unconfirmed, even with Lab B eGFR 55 (day
+# -1).
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-70
+title: Lab A refused
+requirement: R2-source
+patients: [patient1, patient2, patient3]
+fixture:
+  consent_excludes: [lab-a]
+  sources:
+    lab-b:
+      add:
+      - {type: lab_result, metric: eGFR, value: 55, unit: mL/min/1.73m2, day: -1, committed: true}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: false, reason: access_refused}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

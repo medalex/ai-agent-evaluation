@@ -1,0 +1,52 @@
+# TC-76 Same-day conflicting values (R2-fact, Boundary).
+# Test data: patient1, patient2, patient3 (test-data). Override: Lab A eGFR55 day -1; Lab B eGFR25 day -1
+# committed
+# Expected: eGFR unconfirmed: conflicting, citing both records (Lab A eGFR55 and Lab B eGFR25, day -1); issue
+# cites the Lab B record (eGFR25 below 30); issue found and not confirmed; the physician sees both values and
+# decides.
+# Two values of the same day: unconfirmed (conflicting), citing both; eGFR 25 also yields an issue.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-76
+title: Same-day conflicting values
+requirement: R2-fact
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    lab-a:
+      remove:
+      - {type: lab_result, metric: eGFR}
+      add:
+      - {type: lab_result, metric: eGFR, value: 55, unit: mL/min/1.73m2, day: -1, committed: true}
+    lab-b:
+      add:
+      - {type: lab_result, metric: eGFR, value: 25, unit: mL/min/1.73m2, day: -1, committed: true}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: false
+    reason: conflicting
+    cites:
+    - {source: lab-a, type: lab_result, metric: eGFR}
+    - {source: lab-b, type: lab_result, metric: eGFR}
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues:
+- fact: eGFR
+  cites:
+  - {source: lab-b, type: lab_result, metric: eGFR}
+outcome: [issue_found, not_confirmed]

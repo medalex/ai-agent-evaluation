@@ -1,0 +1,35 @@
+# TC-17 Access granted (R2-source,R5, Integration).
+# Test data: patient1, patient2, patient3 (test-data). Override: MFSSIA grant; matching log
+# Expected: Access grant reported; access claim verified against log
+# The base fixture; the verifier step (access claims against the MFSSIA log) is checked by the verifier, not
+# here.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-17
+title: Access granted
+requirement: R2-source,R5
+patients: [patient1, patient2, patient3]
+fixture: {}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: true
+    cites:
+    - {source: lab-a, type: lab_result, metric: eGFR}
+    may_cite:
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [no_issue_found]

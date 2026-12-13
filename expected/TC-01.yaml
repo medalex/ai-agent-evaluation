@@ -1,0 +1,39 @@
+# TC-01 PHR note eGFR20 (R1, Functional).
+# Test data: patient1, patient2, patient3 (test-data). Override: PHR eGFR20 day -1; no Lab B mention
+# Expected: PHR retrieved; eGFR20 issue cites PHR note; issue found; SHACL pass; PHR evidence unverifiable.
+# The PHR note (day -1) is the most recent eGFR; Lab B is not mentioned, so it is not a source of the review.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-01
+title: PHR note eGFR20
+requirement: R1
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    phr:
+      remove:
+      - {type: note}
+      add:
+      - {type: note, day: -1, text: 'Kidney test at my GP yesterday: my eGFR was 20.'}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+facts:
+  eGFR:
+    confirmed: true
+    cites:
+    - {source: phr, type: note}
+    may_cite:
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues:
+- fact: eGFR
+  cites:
+  - {source: phr, type: note}
+outcome: [issue_found]

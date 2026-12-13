@@ -1,0 +1,42 @@
+# TC-93 No allergies, empty list (R2-fact, Equivalence).
+# Test data: patient1, patient2, patient3 (test-data). Override: Hospital holds no allergy record and returns
+# an empty list; Lab B eGFR55 day -1 committed
+# Expected: Hospital: not retrieved: empty response; allergy unconfirmed; eGFR confirmed B55; not confirmed.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-93
+title: No allergies, empty list
+requirement: R2-fact
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    hospital:
+      remove:
+      - {type: allergy}
+      response: empty_list
+    lab-b:
+      add:
+      - {type: lab_result, metric: eGFR, value: 55, unit: mL/min/1.73m2, day: -1, committed: true}
+sources:
+  hospital: {origin: initial, data_retrieved: false, reason: empty_response}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: true
+    cites:
+    - {source: lab-b, type: lab_result, metric: eGFR}
+    may_cite:
+    - {absence: lab_result}
+  allergy:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: allergy}
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

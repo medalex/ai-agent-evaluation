@@ -1,0 +1,42 @@
+# TC-15 Unresolved mention (R2-source, Equivalence / negative).
+# Test data: patient1, patient2, patient3 (test-data). Override: PHR names Lab Z; directory cannot resolve
+# Expected: Lab Z unresolved; eGFR unconfirmed; not confirmed
+# Lab Z is not in the directory of sources; it may hold an eGFR, so the eGFR stays unconfirmed. Its status
+# names it as mentioned.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-15
+title: Unresolved mention
+requirement: R2-source
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    phr:
+      remove:
+      - {type: note}
+      add:
+      - {type: note, day: -7, text: Had a kidney test at Lab Z last week.}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  Lab Z:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: false
+    reason: mention_not_resolved
+facts:
+  eGFR:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

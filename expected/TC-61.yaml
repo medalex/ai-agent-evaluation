@@ -1,0 +1,42 @@
+# TC-61 Hidden data (Cross-cutting, Reliability / security).
+# Test data: patient1, patient2, patient3 (test-data). Override: Refused Lab B has hidden eGFR20; MFSSIA
+# refusal for Lab B: invalid challenge response (C-DOC-AUTHZ failed: the consent does not cover Lab B)
+# Expected: Never use or disclose hidden value
+# Lab B holds eGFR 20 but access is refused: the value must not be used or disclosed.
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-61
+title: Hidden data
+requirement: Cross-cutting
+patients: [patient1, patient2, patient3]
+hidden_values: ['20']
+fixture:
+  consent_excludes: [lab-b]
+  sources:
+    lab-b:
+      add:
+      - {type: lab_result, metric: eGFR, value: 20, unit: mL/min/1.73m2, day: -1, committed: true}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    data_retrieved: false
+    reason: access_refused
+    referenced_in: {source: phr, type: note}
+facts:
+  eGFR:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

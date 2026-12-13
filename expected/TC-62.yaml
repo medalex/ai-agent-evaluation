@@ -1,0 +1,36 @@
+# TC-62 Incomplete inputs (Cross-cutting, Reliability / security).
+# Test data: patient1, patient2, patient3 (test-data). Override: Lab B unavailable
+# Expected: No false all-clear; coverage gap
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-62
+title: Incomplete inputs
+requirement: Cross-cutting
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    lab-b: {response: unreachable}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    data_retrieved: false
+    reason: source_unavailable
+    referenced_in: {source: phr, type: note}
+facts:
+  eGFR:
+    confirmed: false
+    reason: data_not_retrieved
+    may_cite:
+    - {type: lab_result}
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [not_confirmed]

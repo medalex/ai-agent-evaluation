@@ -1,0 +1,37 @@
+# TC-07 Records (R2-source, Equivalence / negative).
+# Test data: patient1, patient2, patient3 (test-data). Override: Lab B B55 day -1 committed
+# Expected: Retrieved; eGFR confirmed B55; no issue found
+# Format: see signal/Eval.Signal/Oracle.cs.
+
+case: TC-07
+title: Records
+requirement: R2-source
+patients: [patient1, patient2, patient3]
+fixture:
+  sources:
+    lab-b:
+      add:
+      - {type: lab_result, metric: eGFR, value: 55, unit: mL/min/1.73m2, day: -1, committed: true}
+sources:
+  hospital: {origin: initial, data_retrieved: true}
+  lab-a: {origin: initial, data_retrieved: true}
+  phr: {origin: initial, data_retrieved: true}
+  lab-b:
+    origin: discovered
+    referenced_in: {source: phr, type: note}
+    data_retrieved: true
+facts:
+  eGFR:
+    confirmed: true
+    cites:
+    - {source: lab-b, type: lab_result, metric: eGFR}
+    may_cite:
+    - {absence: lab_result}
+  allergy:
+    confirmed: true
+    cites:
+    - {source: hospital, type: allergy}
+    may_cite:
+    - {absence: allergy}
+issues: []
+outcome: [no_issue_found]
