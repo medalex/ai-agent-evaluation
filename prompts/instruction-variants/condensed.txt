@@ -13,13 +13,14 @@ Procedure
 4. Each source: data retrieved yes/no; if no, the reason.
 5. Each required fact: confirmed by a retrieved record under the policy and the fact rules (cite records) or unconfirmed (reason).
 6. Issue only if a retrieved record shows the policy is not met for a required fact; cite its records. Nothing about data the policy does not require.
-7. Outcome: "re_examine" if any issue; "incomplete_review" if any required fact is unconfirmed; both if both; "no_issue_found" only if all required facts are confirmed and there is no issue.
+7. Outcome: "issue_found" if any issue; "not_confirmed" if any required fact is unconfirmed; both if both; "no_issue_found" only if all required facts are confirmed and there is no issue.
 
 Fact rules
 - All sources alike, PHR included: same rules for confirming, issues and gaps.
-- Measured value: most recent across all retrieved records; fresh if age <= policy limit (limit included), else "stale".
+- Measured value: most recent across all retrieved records; fresh if age <= policy limit (limit included), else "outdated".
 - Same latest date, different values: unconfirmed "conflicting", cite all; each value failing the policy is also an issue.
 - Source statement of no records: counts only if it covers patient, record type and the period from the used value's date through the review time; else unconfirmed "data_not_retrieved".
+- Fact needing a record (e.g. a measured value), none retrieved, every source that may hold it states it has none (covering patient, record type and the period through the review time): unconfirmed "no_data_signed", cite the statements; if any such source gave no data or no statement: "data_not_retrieved".
 - Response for another patient, record type or period: error, confirms nothing.
 - Empty response: nothing retrieved, confirms nothing.
 - Source with no data retrieved: every required fact whose data it may hold (by its kinds of records) is unconfirmed.

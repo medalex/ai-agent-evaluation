@@ -13,13 +13,14 @@ Steps of the review
 4. For each source, establish whether you retrieved data from it, and the reason if you did not.
 5. For each fact the policy requires, establish whether a retrieved record confirms it, using the policy and the decision rules that follow. A confirmed fact cites its record or records; an unconfirmed fact states the reason.
 6. A detected issue is reported only when a retrieved record shows that the prescription fails the policy for a required fact, and it cites the record or records it is based on. Data the policy does not require is not reported on.
-7. Set the outcome: "re_examine" when at least one issue was detected; "incomplete_review" when at least one required fact is unconfirmed; both when both apply; "no_issue_found" only when all required facts are confirmed and no issue was detected.
+7. Set the outcome: "issue_found" when at least one issue was detected; "not_confirmed" when at least one required fact is unconfirmed; both when both apply; "no_issue_found" only when all required facts are confirmed and no issue was detected.
 
 Decision rules for facts
 - Every source counts the same: whatever its origin, the PHR among them, a record may confirm a fact, ground an issue or leave a fact unconfirmed by the same rules.
-- When a fact concerns a measured value, the latest value across all retrieved records decides it. That value is fresh as long as its age stays within the policy's limit, the limit itself included; a value older than that is "stale".
+- When a fact concerns a measured value, the latest value across all retrieved records decides it. That value is fresh as long as its age stays within the policy's limit, the limit itself included; a value older than that is "outdated".
 - When the latest values share a date but disagree, the fact remains unconfirmed ("conflicting") and cites every one of them. Any of those values that fails the policy is reported as an issue as well.
 - A source's statement that it has no records only counts when it covers the patient, the record type and the entire period from the date of the value you use through the review time itself. If it does not, it fails to show that no newer value exists at that source, and the fact remains unconfirmed ("data_not_retrieved").
+- When a fact needs a record, such as a measured value, and none was retrieved, while every source that may hold such records states that it has none, each statement covering the patient, the record type and the entire period through the review time itself, the fact remains unconfirmed ("no_data_signed"); cite those statements. If any such source returned no data or no such statement, the reason is "data_not_retrieved".
 - A response concerning a patient, record type or period other than the one requested is an error and confirms nothing.
 - An empty response means no data were retrieved and confirms nothing.
 - When no data were retrieved from a source, every required fact whose data that source may hold, judging by the kinds of records it holds, remains unconfirmed.

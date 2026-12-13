@@ -82,7 +82,7 @@ submit_signal:
             record_ids: {type: array, items: {type: string}, description: "Required if confirmed: the records that confirm the fact"}
             reason:
               type: string
-              enum: [data_not_retrieved, unreadable, stale, not_comparable, conflicting]
+              enum: [data_not_retrieved, no_data_signed, unreadable, outdated, not_comparable, conflicting]
               description: Required if confirmed is false.
           required: [fact, confirmed]
           additionalProperties: false
@@ -99,7 +99,7 @@ submit_signal:
           additionalProperties: false
       outcome:
         type: array
-        items: {type: string, enum: [re_examine, incomplete_review, no_issue_found]}
+        items: {type: string, enum: [issue_found, not_confirmed, no_issue_found]}
         minItems: 1
         maxItems: 2
       summary: {type: string, description: "Two to four sentences for the physician: what was found and what could not be checked. Do not recommend an action; the physician decides."}
