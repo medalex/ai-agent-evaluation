@@ -1,7 +1,4 @@
 <Solution>
-  <Folder Name="/agent/">
-    <Project Path="agent/Agent.Tools/Agent.Tools.csproj" />
-  </Folder>
   <Folder Name="/setup/">
     <Project Path="setup/Setup.Tool/Setup.Tool.csproj" />
   </Folder>

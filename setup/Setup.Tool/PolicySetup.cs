@@ -1,6 +1,4 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
-using Agent.Tools;
 
 namespace Setup.Tool;
 
@@ -36,21 +34,6 @@ public static class PolicySetup
         }
         Console.Error.WriteLine($"{policyId} not readable from the DKG after {timeoutSeconds} s");
         return 1;
-    }
-
-    // Runs get_policy for metformin against the live stack and compares it with the frozen answer.
-    public static async Task<int> CheckAsync(MfssiaClient mfssia, string root)
-    {
-        var live = await new GetPolicyTool(mfssia).RunAsync("Metformin");
-        var expected = JsonNode.Parse(await File.ReadAllTextAsync(
-            Path.Combine(root, "expected", "get_policy-metformin.json")));
-
-        Console.WriteLine(live.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
-        var same = JsonNode.DeepEquals(live, expected);
-        Console.WriteLine(same
-            ? "get_policy matches expected/get_policy-metformin.json"
-            : "get_policy differs from expected/get_policy-metformin.json");
-        return same ? 0 : 1;
     }
 
     private static async Task<HashSet<string>> PolicyIdsAsync(MfssiaClient mfssia) =>

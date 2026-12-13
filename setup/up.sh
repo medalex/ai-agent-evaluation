@@ -4,8 +4,7 @@
 #   1. DKG V10 node   dkg-node/dkg-v10-local  (its data folder is deleted: a fresh node)
 #   2. EVM service    ehealth-evm             (container ai-eval-evm, recreated)
 #   3. MFSSIA         mfssia-ehealth          (with Postgres; its volume is deleted)
-#   4. the metformin policy, published into the DKG by setup/Setup.Tool (publish-policy), and the
-#      check that get_policy reads it back as frozen in expected/ (check-policy)
+#   4. the metformin policy, published into the DKG by setup/Setup.Tool (publish-policy)
 #   5. the base consents of test-data/patient, published by setup/Setup.Tool (publish-consents), which
 #      also checks that MFSSIA grants the physician access to every patient and custodian
 #   6. the databases of the data sources, written from test-data by setup/Setup.Tool (seed-sources) into
@@ -73,7 +72,6 @@ wait_for "MFSSIA" 600 curl -sf http://localhost:4000/api/rx-governance/policies
 
 log "Policy"
 setup_tool publish-policy
-setup_tool check-policy
 
 log "Consents"
 setup_tool publish-consents

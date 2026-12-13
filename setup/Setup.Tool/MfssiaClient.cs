@@ -1,7 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 
-namespace Agent.Tools;
+namespace Setup.Tool;
 
 // HTTP client of the MFSSIA service (access decisions and the governance API of the ZKP framework,
 // which runs in the same service). MFSSIA wraps every answer as
