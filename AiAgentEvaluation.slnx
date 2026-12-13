@@ -2,4 +2,8 @@
   <Folder Name="/setup/">
     <Project Path="setup/Setup.Tool/Setup.Tool.csproj" />
   </Folder>
+  <Folder Name="/signal/">
+    <Project Path="signal/Eval.Signal/Eval.Signal.csproj" />
+    <Project Path="signal/Eval.Signal.Tests/Eval.Signal.Tests.csproj" />
+  </Folder>
 </Solution>
