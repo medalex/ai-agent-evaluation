@@ -79,7 +79,7 @@ submit_signal:
           properties:
             fact: {type: string, description: "The fact as named by the policy, e.g. eGFR"}
             confirmed: {type: boolean}
-            record_ids: {type: array, items: {type: string}, description: "Required if confirmed: the records that confirm the fact"}
+            record_ids: {type: array, items: {type: string}, description: "Required if confirmed: the records that confirm the fact. Required if the reason is no_data_signed: the signed statements of absence"}
             reason:
               type: string
               enum: [data_not_retrieved, no_data_signed, unreadable, outdated, not_comparable, conflicting]
